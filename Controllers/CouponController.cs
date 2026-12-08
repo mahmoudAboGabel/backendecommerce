@@ -1,0 +1,40 @@
+﻿namespace CommerceShop.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize(Roles = "Administrator")]
+    public class CouponController : ControllerBase
+    {
+        private readonly ICouponService _couponService;
+        public CouponController(ICouponService couponService)
+        {
+            _couponService = couponService;
+        }
+        [HttpGet]
+        public async Task<IActionResult> GetCouponsaAllAsync()
+        {
+            return Ok(await _couponService.GetCouponsaAllAsync());
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddCouponAsync(CouponDto dto)
+        {
+            await _couponService.AddCoupon(dto);
+            return Ok("Add Suc!");
+        }
+
+        [HttpPut]
+        public async Task<IActionResult> UpdateCouponAsync(int Id, CouponDto dto)
+        {
+            await _couponService.UpdateCoupon(Id, dto);
+            return Ok("Updated Suc!");
+        }
+
+        [HttpDelete]
+        public async Task<IActionResult> DeleteCouponAsync(int Id)
+        {
+            await _couponService.DeleteCoupon(Id);
+            return Ok("delete Suc!");
+        }
+    }
+}

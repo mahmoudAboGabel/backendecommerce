@@ -1,0 +1,138 @@
+﻿namespace CommerceShop.Application.Services.Products
+{
+    public class SubCategoryService : ISubCategoryService
+    {
+        private readonly ISubCategoryRepository _SubCategoryRepository;
+        private readonly ICategoryRepository _CategoryRepository;
+        private readonly IProductsRepository _ProductsRepository;
+        private readonly IProductService _ProductService;
+        private readonly IUnitOfWork _unitOfWork;
+        public SubCategoryService(ISubCategoryRepository subcateRepository,
+            ICategoryRepository categoryRepository,
+            IProductsRepository productsRepository,
+            IProductService productService,
+            IUnitOfWork unitOfWork)
+        {
+            _SubCategoryRepository = subcateRepository;
+            _CategoryRepository = categoryRepository;
+            _ProductsRepository = productsRepository;
+            _ProductService = productService;
+            _unitOfWork = unitOfWork;
+        }
+        // to just admin
+        public async Task<List<SubCategoryDto>> GetAllAsync()
+        {
+            var cates = await _SubCategoryRepository.GetAllAsync();
+            return cates.Select(cate => new SubCategoryDto
+            {
+                Id = cate.Id,
+                Name = cate.Name,
+                slug = cate.Slug,
+                Description = cate.Description,
+                IsActive = cate.IsActive,
+                CategoryId = cate.CategoryId
+            }).ToList();
+        }
+        public async Task<List<SubCategoryDto>> GetAllForUserAsync()
+        {
+            var SubCats = await _SubCategoryRepository.FindAsync(sub => sub.IsActive == true);
+            return SubCats.Select(cate => new SubCategoryDto
+            {
+                Id = cate.Id,
+                Name = cate.Name,
+                slug = cate.Slug,
+                Description = cate.Description,
+                IsActive = cate.IsActive,
+                CategoryId = cate.CategoryId
+            }).ToList();
+        }
+        public async Task<SubCategoryDto> GetAsync(string slug)
+        {
+            var cate = await _SubCategoryRepository.GetByIdAsync(slug);
+            SubCategoryDto dto = new SubCategoryDto
+            {
+                Id = cate.Id,
+                Name = cate.Name,
+                Description = cate.Description,
+                slug = cate.Slug,
+                IsActive = cate.IsActive,
+                CategoryId = cate.CategoryId
+            };
+            return dto;
+        }
+        public async Task AddAsync(SubCategoryDto dto)
+        {
+            bool exist = await _CategoryRepository.ExistsAsync(c => c.Id == dto.CategoryId);
+            if (exist == false)
+                throw new NotFoundException("Category Not Found ,Dont try Agian");
+            var item = await _SubCategoryRepository.Unique(dto.slug);
+            if (item != null)
+                throw new WrongException($"Slug Is Already Exist , SubCategory {item.Name}");
+            SubCategory Category = new SubCategory
+            {
+                Name = dto.Name,
+                CategoryId = dto.CategoryId,
+                Slug = dto.slug
+            };
+            await _SubCategoryRepository.AddAsync(Category);
+            await _unitOfWork.SaveChangesAsync();
+        }
+        public async Task UpdateAsync(int Id, SubCategoryDto dto)
+        {
+            bool exist = await _CategoryRepository.ExistsAsync(c => c.Id == dto.CategoryId);
+            if (exist == false)
+                throw new NotFoundException("Category Not Found ,Dont try Agian");
+            // Exist slug
+            var item = await _SubCategoryRepository.Unique(dto.slug);
+            // يتم فحص اذا كان ال slug موجود في اي منتج في الجدول ولا لاء عدا المنتج نفسو
+            if (item != null)
+            {
+                if (item.Id != Id)
+                    throw new WrongException($"Slug Is Already Exist , SubCategory {item.Name}");
+            }
+            SubCategory Category = await _SubCategoryRepository.GetByIdAsync(Id);
+            Category.Name = dto.Name;
+            Category.Description = dto.Description;
+            Category.CategoryId = dto.CategoryId;
+            _SubCategoryRepository.Update(Category);
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        public async Task DeleteAsync(int Id, bool Exist = false)
+        {
+            // 1. Get SubCategory
+            var subCategory =
+                await _SubCategoryRepository.GetByIdAsync(Id);
+
+            if (subCategory == null)
+                throw new NotFoundException("SubCategory not found");
+
+            // 2. Get Connected Products
+            var products = await _ProductsRepository.FindAsync(
+                p => p.SubCategoryId == subCategory.Id);
+
+            // 3. Check Products
+            if (products.Any() && !Exist)
+            {
+                throw new WrongException(
+                    $"This {subCategory.Name} is connected to products. " +
+                    "Delete them first or break the connection!");
+            }
+
+            // 4. Delete Products if allowed
+            if (Exist)
+            {
+                foreach (var product in products)
+                {
+                    await _ProductService.Delete(product.Id);
+                }
+            }
+
+            // 5. Delete SubCategory
+            _SubCategoryRepository.Delete(subCategory);
+
+            // 6. Save Changes
+            await _unitOfWork.SaveChangesAsync();
+        }
+    }
+}

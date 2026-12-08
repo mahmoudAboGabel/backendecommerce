@@ -1,0 +1,90 @@
+﻿namespace CommerceShop.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class BrandsController : ControllerBase
+    {
+        private readonly IBrandService _brandService;
+
+        public BrandsController(IBrandService brandService)
+        {
+            _brandService = brandService;
+        }
+
+        // GET: api/Brands
+        // Admin Only
+        [HttpGet]
+        [Authorize(Roles = "Administrator")]
+        public async Task<IActionResult> GetAll()
+        {
+            var brands = await _brandService.GetAllAsync();
+
+            return Ok(brands);
+        }
+
+        // GET: api/Brands/active
+        // For Customers
+        [HttpGet("active")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetActiveAll()
+        {
+            var brands = await _brandService.GetActiveAllAsync();
+
+            return Ok(brands);
+        }
+
+        // GET: api/Brands/Details
+        [HttpGet("Details")]
+        [Authorize(Roles = "Administrator")]
+        public async Task<IActionResult> Get(string slug)
+        {
+            var brand = await _brandService.GetAsync(slug);
+
+            return Ok(brand);
+        }
+
+        // POST: api/Brands
+        // Admin Only
+        [HttpPost]
+        [Authorize(Roles = "Administrator")]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> Add([FromForm] BrandDto dto)
+        {
+            await _brandService.AddAsync(dto);
+
+            return Ok(new
+            {
+                Message = "Brand added successfully"
+            });
+        }
+
+        // PUT: api/Brands/5
+        // Admin Only
+        [HttpPut("{id:int}")]
+        [Authorize(Roles = "Administrator")]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> Update(int id, [FromForm] BrandDto dto)
+        {
+            await _brandService.UpdateAsync(id, dto);
+
+            return Ok(new
+            {
+                Message = "Brand updated successfully"
+            });
+        }
+
+        // DELETE: api/Brands/5
+        // Admin Only
+        [HttpDelete("{id:int}")]
+        [Authorize(Roles = "Administrator")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            await _brandService.DeleteAsync(id);
+
+            return Ok(new
+            {
+                Message = "Brand deleted successfully"
+            });
+        }
+    }
+}
