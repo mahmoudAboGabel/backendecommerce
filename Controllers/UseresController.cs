@@ -20,10 +20,8 @@
         }
 
         [HttpGet("GetUserDetail")]
-        [AllowAnonymous]
-        public async Task<IActionResult> GetUserDetailAsync()
+        public async Task<IActionResult> GetUserDetailAsync([FromQuery] string UserId)
         {
-            string UserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             return Ok(await _userService.GetUserDetail(UserId));
         }
 

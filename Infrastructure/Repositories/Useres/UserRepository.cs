@@ -22,10 +22,12 @@
                     PhoneNumber = p.PhoneNumber,
                     Address = p.Address,
                     Area = p.Area,
+                    Joined = p.CreatedAt,
                     CityName = p.Citie.Name,
-
+                    CountOrders = p.Orders.Where(o => o.OrderStatusId != 1 && o.OrderStatusId != 5).Count(),
+                    Lifetimespend = p.Orders.Where(o => o.OrderStatusId != 1 && o.OrderStatusId != 5).Sum(s => s.TotalAmount),
                     RoleName = p.Role.Name,
-                    IsAvtive = p.IsActive,
+                    IsActive = p.IsActive,
                     Details = p.Orders.Select(s => new OrdersHistoryDto
                     {
                         OrderNumber = $"ORD-{s.Id}-{s.OrderDate}",
@@ -39,15 +41,11 @@
         }
         public async Task<UserDto> GetUserDetailsAsync(
             string userId,
-            int page = 1,
-            int pageSize = 10,
             CancellationToken cancellationToken = default)
         {
-            page = Math.Max(page, 1);
-            pageSize = Math.Clamp(pageSize, 1, 100);
-
             var userDto = await _context.ApplicationUsers
                 .Where(u => u.Id == userId)
+                .AsNoTracking()
                 .Select(u => new UserDto
                 {
                     Id = u.Id,
@@ -59,17 +57,16 @@
                     Area = u.Area,
                     CityName = u.Citie.Name,
                     RoleName = u.Role.Name,
-                    IsAvtive = u.IsActive,
-                    CountOrders = u.Orders.Count,
-
+                    IsActive = u.IsActive,
+                    Joined = u.CreatedAt,
+                    CountOrders = u.Orders.Where(o => o.OrderStatusId != 1 && o.OrderStatusId != 5).Count(),
+                    Lifetimespend = u.Orders.Where(o => o.OrderStatusId != 1 && o.OrderStatusId != 5).Sum(s => s.TotalAmount),
                     Details = u.Orders
                         .OrderByDescending(o => o.OrderDate)
                         .ThenByDescending(o => o.Id)
-                        .Skip((page - 1) * pageSize)
-                        .Take(pageSize)
                         .Select(o => new OrdersHistoryDto
                         {
-                            OrderNumber = $"ORD-{o.Id}-{o.OrderDate}",
+                            OrderNumber = $"ORD-{o.Id}",
                             Notes = o.Notes,
                             OrderDate = o.OrderDate,
                             Price = o.TotalAmount,

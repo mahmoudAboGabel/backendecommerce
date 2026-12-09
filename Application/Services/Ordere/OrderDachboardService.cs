@@ -1,4 +1,6 @@
-﻿namespace CommerceShop.Application.Services.Ordere
+﻿using Org.BouncyCastle.Utilities.Collections;
+
+namespace CommerceShop.Application.Services.Ordere
 {
     public class OrderDachboardService : IOrderDachboardService
     {
@@ -34,36 +36,6 @@
 
             order.OrderStatusId = orderstatusId;
             _ordereRepository.Update(order);
-            // update history order
-            OrderStatusHistory history = new OrderStatusHistory();
-            history.OrderId = order.Id;
-            history.OrderStatusId = order.OrderStatusId;
-            history.ApplicationUserId = order.ApplicationUserID;
-            if (order.OrderStatusId == 1) // Pending
-            {
-                history.Notes = "Your order has been placed and is waiting for confirmation.";
-            }
-            else if (order.OrderStatusId == 2) // Paid
-            {
-                history.Notes = "Payment has been received for your order.";
-            }
-            else if (order.OrderStatusId == 3) // Shipped
-            {
-                history.Notes = "Your order has been shipped and is on it's way to your address.";
-            }
-            else if (order.OrderStatusId == 4) // Delivered
-            {
-                history.Notes = "Your order has been delivered successfully.";
-            }
-            else if (order.OrderStatusId == 5) // Cancelled
-            {
-                history.Notes = "Your order has been cancelled.";
-            }
-            else if (order.OrderStatusId == 6) // Confirmed
-            {
-                history.Notes = "Your order has been confirmed and is being prepared.";
-            }
-            _orderstatushistoryRepository.Update(history);
             await _UnitOfWork.SaveChangesAsync();
         }
         public async Task<OrderDetailsDto> GetOrderDetailsAsync(string OrderNumber)
@@ -81,6 +53,33 @@
             order.ApplicationUserId = dto.UserId;
             order.OrderStatusId = dto.OrderStutsId;
             order.OrderId = dto.OrderId;
+            if(dto.Notes == null || dto.Notes == "")
+            {
+                if (order.OrderStatusId == 1) // Pending
+                {
+                    dto.Notes = "Your order has been placed and is waiting for confirmation.";
+                }
+                else if (order.OrderStatusId == 2) // Paid
+                {
+                    dto.Notes = "Payment has been received for your order.";
+                }
+                else if (order.OrderStatusId == 3) // Shipped
+                {
+                    dto.Notes = "Your order has been shipped and is on it's way to your address.";
+                }
+                else if (order.OrderStatusId == 4) // Delivered
+                {
+                    dto.Notes = "Your order has been delivered successfully.";
+                }
+                else if (order.OrderStatusId == 5) // Cancelled
+                {
+                    dto.Notes = "Your order has been cancelled.";
+                }
+                else if (order.OrderStatusId == 6) // Confirmed
+                {
+                    dto.Notes = "Your order has been confirmed and is being prepared.";
+                }
+            }
             order.Notes = dto.Notes;
             await _orderstatushistoryRepository.AddAsync(order);
             await _UnitOfWork.SaveChangesAsync();

@@ -22,15 +22,21 @@
         // using in dachboard to show order table
         public async Task<List<OrderDto>> GetOrderOverview()
         {
-            return await _context.Orders.Include(x => x.coupon)
+            return await _context.Orders
                 .Select(o => new OrderDto
                 {
+                    Id = o.Id,
                     OrderNumber = o.OrderNumber,
                     OrderDate = o.OrderDate,
                     CustomerName = o.User.FullName,
                     CouponCode = o.coupon.Code,
                     Payment = o.PaymentMethod.Name,
                     OrderStatus = o.OrderStatus.Name,
+                    TotalAmount = o.TotalAmount,
+                    ShippingCost = o.ShippingCost,
+                    DiscountAmount = o.DiscountAmount,
+                    Notes = o.Notes,
+                    SubTotal = o.SubTotal
                 }).ToListAsync();
         }
 

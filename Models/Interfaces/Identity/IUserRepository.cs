@@ -3,10 +3,13 @@
     public interface IUserRepository : IGenaricRepository<ApplicationUser>
     {
         Task<List<UserDto>> GetUserAll();
+        //Task<UserDto> GetUserDetailsAsync(
+        //    string userId,
+        //    int page = 1,
+        //    int pageSize = 10,
+        //    CancellationToken cancellationToken = default);
         Task<UserDto> GetUserDetailsAsync(
             string userId,
-            int page = 1,
-            int pageSize = 10,
             CancellationToken cancellationToken = default);
         // Add user
         Task AddAsync(ApplicationUser User, CancellationToken cancellationToken = default);
