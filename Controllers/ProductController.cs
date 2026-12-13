@@ -68,9 +68,9 @@
         }
         [HttpDelete]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> DeleteProductAsync(int Id)
+        public async Task<IActionResult> DeleteProductAsync(int Id, CancellationToken cancellationToken = default)
         {
-            await _productService.Delete(Id);
+            await _productService.Delete(Id, cancellationToken);
             return Ok();
         }
     }

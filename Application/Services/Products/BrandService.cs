@@ -12,10 +12,16 @@
             _unitOfWork = unitOfWork;
         }
         // to just admin
-        public async Task<List<BrandDto>> GetAllAsync()
+        public async Task<PagedResult<BrandDto>> GetAllAsync(
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
-            var Brands = await _brandRepository.GetAllAsync();
-            return Brands.Select(item => new BrandDto
+            pageNumber = Pagination.NormalizePageNumber(pageNumber);
+            pageSize = Pagination.NormalizePageSize(pageSize);
+
+            var Brands = await _brandRepository.GetAllAsync(pageNumber, pageSize, cancellationToken);
+            return Brands.Map(item => new BrandDto
             {
                 Id = item.Id,
                 Name = item.Name,
@@ -23,13 +29,23 @@
                 Slug = item.Slug,
                 ImageUrl = item.LogoUrl,
                 IsActive = item.IsActive,
-            }).ToList();
+            });
         }
         // for just user
-        public async Task<List<BrandDto>> GetActiveAllAsync()
+        public async Task<PagedResult<BrandDto>> GetActiveAllAsync(
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
-            var Brands = await _brandRepository.FindAsync(b => b.IsActive == true);
-            return Brands.Select(item => new BrandDto
+            pageNumber = Pagination.NormalizePageNumber(pageNumber);
+            pageSize = Pagination.NormalizePageSize(pageSize);
+
+            var Brands = await _brandRepository.FindAsync(
+                pageNumber,
+                pageSize,
+                b => b.IsActive == true,
+                cancellationToken);
+            return Brands.Map(item => new BrandDto
             {
                 Id = item.Id,
                 Name = item.Name,
@@ -37,11 +53,11 @@
                 Slug = item.Slug,
                 ImageUrl = item.LogoUrl,
                 IsActive = item.IsActive,
-            }).ToList();
+            });
         }
-        public async Task<BrandDto> GetAsync(string slug)
+        public async Task<BrandDto> GetAsync(string slug, CancellationToken cancellationToken = default)
         {
-            var brand = await _brandRepository.GetByIdAsync(slug);
+            var brand = await _brandRepository.GetByIdAsync(slug, cancellationToken);
 
             if (brand == null)
                 throw new NotFoundException("Brand Is Not Found!");
@@ -57,7 +73,7 @@
             };
             return dto;
         }
-        public async Task AddAsync(BrandDto dto)
+        public async Task AddAsync(BrandDto dto, CancellationToken cancellationToken = default)
         {
             string logourl = await _FileService.SaveImagesAsync(dto.ImageFile,"Brand");
             Brand brand = new Brand
@@ -69,20 +85,20 @@
                 IsActive = dto.IsActive,
             };
             // التأكد ان ال slug مش متكرر
-            var item = await _brandRepository.Unique(dto.Slug);
+            var item = await _brandRepository.Unique(dto.Slug, cancellationToken);
             if (item != null)
                 throw new WrongException($"Slug Is Already Exist , Brand {item.Name}");
-            await _brandRepository.AddAsync(brand);
-            await _unitOfWork.SaveChangesAsync();
+            await _brandRepository.AddAsync(brand, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
-        public async Task UpdateAsync(int Id, BrandDto dto)
+        public async Task UpdateAsync(int Id, BrandDto dto, CancellationToken cancellationToken = default)
         {
-            Brand brand = await _brandRepository.GetByIdAsync(Id);
+            Brand brand = await _brandRepository.GetByIdAsync(Id, cancellationToken);
 
             if (brand == null)
                 throw new KeyNotFoundException("Brand not found");
             // Exist slug
-            var item = await _brandRepository.Unique(dto.Slug);
+            var item = await _brandRepository.Unique(dto.Slug, cancellationToken);
             // يتم فحص اذا كان ال slug موجود في اي منتج في الجدول ولا لاء عدا المنتج نفسو
             if (item != null)
             {
@@ -108,19 +124,22 @@
 
             _brandRepository.Update(brand);
 
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
-        public async Task UpdateStateAsync(int id, bool IsActive)
+        public async Task UpdateStateAsync(int id, bool IsActive, CancellationToken cancellationToken = default)
         {
-            var brand = await _brandRepository.GetByIdAsync(id);
+            var brand = await _brandRepository.GetByIdAsync(id, cancellationToken);
             brand.IsActive = IsActive;
             _brandRepository.Update(brand);
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
-        public async Task DeleteAsync(int Id)
+        public async Task DeleteAsync(int Id, CancellationToken cancellationToken = default)
         {
-            Brand? brand = await _brandRepository.GetByExpretionAsync(x => x.Id == Id, x => x.Products);
+            Brand? brand = await _brandRepository.GetByExpretionAsync(
+                x => x.Id == Id,
+                cancellationToken,
+                x => x.Products);
             if (brand == null)
             {
                 throw new KeyNotFoundException("brand not found");
@@ -130,7 +149,7 @@
                 throw new WrongException($"This Brand {brand.Name} Is Connected To Products");
             _brandRepository.Delete(brand);
             await _FileService.DeleteFile(brand.LogoUrl);
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }
 }

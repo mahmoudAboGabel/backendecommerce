@@ -77,3 +77,4 @@ global using CommerceShop.Application.Interfaces.OverView;
 global using CommerceShop.Application.Services.OverView;
 global using System.Globalization;
 global using CommerceShop.Application.DTOs;
+global using CommerceShop.Application.Common;

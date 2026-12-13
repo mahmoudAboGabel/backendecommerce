@@ -32,9 +32,9 @@
             return Ok();
         }
         [HttpDelete("Delete")]
-        public async Task<IActionResult> Delete(string USerId)
+        public async Task<IActionResult> Delete(string USerId, CancellationToken cancellationToken = default)
         {
-            await _userService.Delete(USerId);
+            await _userService.Delete(USerId, cancellationToken);
             return Ok("تم حذف بيانات المستخدم");
         }
     }

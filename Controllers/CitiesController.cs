@@ -65,9 +65,9 @@
         // DELETE: api/cities/{id}
         [HttpDelete("{id:int}")]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> Delete(int id, bool Exist = false)
+        public async Task<IActionResult> Delete(int id, bool Exist = false, CancellationToken cancellationToken = default)
         {
-            var deleted = await _citieService.DeleteAsync(id, Exist);
+            var deleted = await _citieService.DeleteAsync(id, Exist, cancellationToken);
             if (!deleted)
                 return NotFound(new { message = $"City with ID {id} was not found." });
 

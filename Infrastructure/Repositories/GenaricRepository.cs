@@ -34,34 +34,42 @@
             return await BuildPagedResultAsync(countQuery, dataQuery, pageNumber, pageSize, cancellationToken);
         }
 
-        public async Task<T> GetByIdAsync(int id)
+        public async Task<T> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         {
-            return await _dbSet.FindAsync(id);
+            return (await _dbSet.FindAsync(new object[] { id }, cancellationToken))!;
         }
-        public async Task<T> GetByIdAsync(string id)
+        public async Task<T> GetByIdAsync(string id, CancellationToken cancellationToken = default)
         {
-            return await _dbSet.FindAsync(id);
+            return (await _dbSet.FindAsync(new object[] { id }, cancellationToken))!;
         }
+
+        public Task<T?> GetByExpretionAsync(
+            Expression<Func<T, bool>> predicate,
+            params Expression<Func<T, object>>[] includes)
+            => GetByExpretionAsync(predicate, default, includes);
 
         public async Task<T?> GetByExpretionAsync(
             Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken,
             params Expression<Func<T, object>>[] includes)
         {
             return await ApplyIncludes(includes)
-                .FirstOrDefaultAsync(predicate);
+                .FirstOrDefaultAsync(predicate, cancellationToken);
         }
 
-        public async Task AddAsync(T entity)
+        public async Task AddAsync(T entity, CancellationToken cancellationToken = default)
         {
-            await _dbSet.AddAsync(entity);
+            await _dbSet.AddAsync(entity, cancellationToken);
         }
-        public async Task AddAsync(IEnumerable<T> entity)
+        public async Task AddAsync(IEnumerable<T> entity, CancellationToken cancellationToken = default)
         {
-            await _dbSet.AddRangeAsync(entity);
+            await _dbSet.AddRangeAsync(entity, cancellationToken);
         }
-        public async Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate)
+        public async Task<bool> ExistsAsync(
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
         {
-            return await _dbSet.AnyAsync(predicate);
+            return await _dbSet.AnyAsync(predicate, cancellationToken);
         }
         public void Update(T entity)
         {
@@ -120,10 +128,11 @@
             return query;
         }
 
-        public async Task<T?> Unique(string slug)
+        public async Task<T?> Unique(string slug, CancellationToken cancellationToken = default)
         {
             var entity = await GetByExpretionAsync(
-                e => EF.Property<string>(e, "Slug") == slug
+                e => EF.Property<string>(e, "Slug") == slug,
+                cancellationToken
             );
             return entity;
         }
@@ -167,52 +176,58 @@
         // Kpis
         public async Task<decimal> SumAsync(
             Expression<Func<T, decimal>> selector,
-            Expression<Func<T, bool>> predicate)
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
         {
             return await _dbSet
                 .Where(predicate)
-                .SumAsync(selector);
+                .SumAsync(selector, cancellationToken);
         }
         public async Task<decimal> SumAsync(
-            Expression<Func<T, decimal>> selector)
+            Expression<Func<T, decimal>> selector,
+            CancellationToken cancellationToken = default)
         {
             return await _dbSet
-                .SumAsync(selector);
+                .SumAsync(selector, cancellationToken);
         }
         public async Task<decimal> MinAsync(
             Expression<Func<T, decimal>> selector,
-            Expression<Func<T, bool>> predicate)
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
         {
             return await _dbSet
                 .Where(predicate)
-                .MinAsync(selector);
+                .MinAsync(selector, cancellationToken);
         }
         public async Task<decimal> MaxAsync(
             Expression<Func<T, decimal>> selector,
-            Expression<Func<T, bool>> predicate)
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
         {
             return await _dbSet
                 .Where(predicate)
-                .MaxAsync(selector);
+                .MaxAsync(selector, cancellationToken);
         }
         public async Task<decimal> AverageAsync(
             Expression<Func<T, decimal>> selector,
-            Expression<Func<T, bool>> predicate)
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
         {
             return await _dbSet
                 .Where(predicate)
-                .AverageAsync(selector);
+                .AverageAsync(selector, cancellationToken);
         }
         public async Task<int> CountAsync(
-            Expression<Func<T, bool>> predicate)
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
         {
             return await _dbSet
-                .CountAsync(predicate);
+                .CountAsync(predicate, cancellationToken);
         }
-        public async Task<int> CountAsync()
+        public async Task<int> CountAsync(CancellationToken cancellationToken = default)
         {
             return await _dbSet
-                .CountAsync();
+                .CountAsync(cancellationToken);
         }
     }
 }

@@ -2,13 +2,19 @@
 {
     public interface IDiscountService
     {
-        Task<List<DiscountDto>> GetAllAsync();
-        Task<List<DiscountDto>> GetAllACtiveAsync();
-        Task AddDiscount(DiscountDto Dto);
-        Task UpdateAddDiscount(int Id, DiscountUpdateDto Dto);
-        Task<AuthResult<Models.Discount.Discounts>> DeleteDiscount(int Id);
+        Task<PagedResult<DiscountDto>> GetAllAsync(
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default);
+        Task<PagedResult<DiscountDto>> GetAllACtiveAsync(
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default);
+        Task AddDiscount(DiscountDto Dto, CancellationToken cancellationToken = default);
+        Task UpdateAddDiscount(int Id, DiscountUpdateDto Dto, CancellationToken cancellationToken = default);
+        Task<AuthResult<Models.Discount.Discounts>> DeleteDiscount(int Id, CancellationToken cancellationToken = default);
 
         // discount type
-        Task<List<DiscountTypeDto>> GetDiscountType();
+        Task<List<DiscountTypeDto>> GetDiscountType(CancellationToken cancellationToken = default);
     }
 }

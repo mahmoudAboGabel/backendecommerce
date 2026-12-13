@@ -31,9 +31,9 @@
         }
 
         [HttpDelete]
-        public async Task<IActionResult> DeleteCouponAsync(int Id)
+        public async Task<IActionResult> DeleteCouponAsync(int Id, CancellationToken cancellationToken = default)
         {
-            await _couponService.DeleteCoupon(Id);
+            await _couponService.DeleteCoupon(Id, cancellationToken);
             return Ok("delete Suc!");
         }
     }
