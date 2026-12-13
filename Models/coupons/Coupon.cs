@@ -21,7 +21,7 @@
         public DateTime ExpiryDate { get; set; }
 
         public bool IsActive { get; set; } = true;
-
+        public bool isPercentage { get; set; } = false;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public ICollection<UserCoupon> UserCoupons { get; set; } = new List<UserCoupon>();

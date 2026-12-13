@@ -2,7 +2,10 @@
 {
     public interface IGenaricRepository<T> where T : class
     {
-        Task<IEnumerable<T>> GetAllAsync(
+        Task<PagedResult<T>> GetAllAsync(
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default,
             params Expression<Func<T, object>>[] includes);
         Task<T> GetByIdAsync(int id);
         Task<T> GetByIdAsync(string id);
@@ -16,9 +19,12 @@
         void Delete(T entity);
         void Delete(IEnumerable<T> entities);
         // جلب مجموعة من البيانات بناء على شرط معين
-        Task<IEnumerable<T>> FindAsync(
-            Expression<Func<T, bool>> predicate,
-            params Expression<Func<T, object>>[] includes);
+        Task<PagedResult<T>> FindAsync(
+             int pageNumber,
+             int pageSize,
+             Expression<Func<T, bool>> predicate,
+             CancellationToken cancellationToken = default,
+             params Expression<Func<T, object>>[] includes);
 
         Task<T?> Unique(string slug);
         // kpis

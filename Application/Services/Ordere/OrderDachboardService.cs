@@ -1,21 +1,22 @@
-﻿using Org.BouncyCastle.Utilities.Collections;
-
-namespace CommerceShop.Application.Services.Ordere
+﻿namespace CommerceShop.Application.Services.Ordere
 {
     public class OrderDachboardService : IOrderDachboardService
     {
         private readonly IOrdereRepository _ordereRepository;
+        private readonly IPaymentRepository _PaymentRepository;
         private readonly IOrderStatsRepository _OrderStatsRepository;
         private readonly IorderstatushistoryRepository _orderstatushistoryRepository;
         private readonly IUnitOfWork _UnitOfWork;
 
         public OrderDachboardService(
             IOrdereRepository ordereRepository,
+            IPaymentRepository paymentRepository,
             IOrderStatsRepository orderStatsRepository,
             IorderstatushistoryRepository orderstatushistoryRepository,
             IUnitOfWork unitOfWork)
         {
             _ordereRepository = ordereRepository;
+            _PaymentRepository = paymentRepository;
             _OrderStatsRepository = orderStatsRepository;
             _orderstatushistoryRepository = orderstatushistoryRepository;
             _UnitOfWork = unitOfWork;
@@ -53,10 +54,12 @@ namespace CommerceShop.Application.Services.Ordere
             order.ApplicationUserId = dto.UserId;
             order.OrderStatusId = dto.OrderStutsId;
             order.OrderId = dto.OrderId;
-            if(dto.Notes == null || dto.Notes == "")
+            var payment = await _PaymentRepository.GetByExpretionAsync(p => p.OrderId == order.OrderId);
+            if (dto.Notes == null || dto.Notes == "")
             {
                 if (order.OrderStatusId == 1) // Pending
                 {
+
                     dto.Notes = "Your order has been placed and is waiting for confirmation.";
                 }
                 else if (order.OrderStatusId == 2) // Paid

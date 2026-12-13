@@ -110,14 +110,24 @@
 
             await _unitOfWork.SaveChangesAsync();
         }
+        public async Task UpdateStateAsync(int id, bool IsActive)
+        {
+            var brand = await _brandRepository.GetByIdAsync(id);
+            brand.IsActive = IsActive;
+            _brandRepository.Update(brand);
+            await _unitOfWork.SaveChangesAsync();
+        }
+
         public async Task DeleteAsync(int Id)
         {
-            Brand brand = await _brandRepository.GetByIdAsync(Id);
+            Brand? brand = await _brandRepository.GetByExpretionAsync(x => x.Id == Id, x => x.Products);
             if (brand == null)
             {
                 throw new KeyNotFoundException("brand not found");
             }
-
+            bool exist = brand.Products.Any();
+            if (exist)
+                throw new WrongException($"This Brand {brand.Name} Is Connected To Products");
             _brandRepository.Delete(brand);
             await _FileService.DeleteFile(brand.LogoUrl);
             await _unitOfWork.SaveChangesAsync();

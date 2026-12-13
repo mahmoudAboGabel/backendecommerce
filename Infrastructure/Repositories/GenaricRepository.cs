@@ -11,10 +11,27 @@
             _dbSet = _context.Set<T>();
         }
 
-        public async Task<IEnumerable<T>> GetAllAsync(
+        /// <summary>
+        /// استرجاع جميع السجلات مع دعم التقسيم إلى صفحات (Pagination).
+        /// </summary>
+        /// <param name="pageNumber">رقم الصفحة المطلوبة (يبدأ من 1).</param>
+        /// <param name="pageSize">عدد العناصر في الصفحة الواحدة (الحد الأقصى 500).</param>
+        /// <param name="cancellationToken">رمز إلغاء العملية غير المتزامنة.</param>
+        /// <param name="includes">العلاقات المرتبطة المطلوب تحميلها (Eager Loading).</param>
+        /// <returns>نتيجة مقسمة إلى صفحات تحتوي على العناصر وبيانات الترقيم.</returns>
+        public async Task<PagedResult<T>> GetAllAsync(
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken = default,
             params Expression<Func<T, object>>[] includes)
         {
-            return await ApplyIncludes(includes).AsNoTracking().ToListAsync();
+            // حساب إجمالي السجلات في الجدول بدون تحميل العلاقات أو تتبع الكيانات
+            var countQuery = _dbSet.AsNoTracking();
+
+            // بناء استعلام جلب البيانات مع العلاقات المرتبطة
+            var dataQuery = ApplyIncludes(includes).AsNoTracking();
+
+            return await BuildPagedResultAsync(countQuery, dataQuery, pageNumber, pageSize, cancellationToken);
         }
 
         public async Task<T> GetByIdAsync(int id)
@@ -59,14 +76,37 @@
         {
             _dbSet.RemoveRange(entities);
         }
-        public async Task<IEnumerable<T>> FindAsync(
+        /// <summary>
+        /// البحث عن سجلات مطابقة لشرط محدد مع دعم التقسيم إلى صفحات (Pagination).
+        /// </summary>
+        /// <param name="pageNumber">رقم الصفحة المطلوبة (يبدأ من 1).</param>
+        /// <param name="pageSize">عدد العناصر في الصفحة الواحدة (الحد الأقصى 500).</param>
+        /// <param name="predicate">شرط البحث والتصفية.</param>
+        /// <param name="cancellationToken">رمز إلغاء العملية غير المتزامنة.</param>
+        /// <param name="includes">العلاقات المرتبطة المطلوب تحميلها (Eager Loading).</param>
+        /// <returns>نتيجة مقسمة إلى صفحات تحتوي على العناصر وبيانات الترقيم.</returns>
+        public async Task<PagedResult<T>> FindAsync(
+            int pageNumber,
+            int pageSize,
             Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default,
             params Expression<Func<T, object>>[] includes)
         {
-            return await ApplyIncludes(includes)
-                .Where(predicate).AsNoTracking()
-                .ToListAsync();
+            // حساب إجمالي السجلات المطابقة للشرط بدون تحميل العلاقات أو تتبع الكيانات
+            var countQuery = _dbSet
+                .AsNoTracking()
+                .Where(predicate);
+
+            // بناء استعلام جلب البيانات مع العلاقات المرتبطة والفلترة
+            var dataQuery = ApplyIncludes(includes)
+                .AsNoTracking()
+                .Where(predicate);
+
+            return await BuildPagedResultAsync(countQuery, dataQuery, pageNumber, pageSize, cancellationToken);
         }
+        /// <summary>
+        /// يطبق عبارات Include المطلوبة على _dbSet لتحميل العلاقات المرتبطة.
+        /// </summary>
         private IQueryable<T> ApplyIncludes(
             params Expression<Func<T, object>>[] includes)
         {
@@ -86,6 +126,43 @@
                 e => EF.Property<string>(e, "Slug") == slug
             );
             return entity;
+        }
+        /// <summary>
+        /// دالة مساعدة لتنفيذ الترقيم وحساب عدد الصفحات وإرجاع PagedResult بأمان.
+        /// </summary>
+        private static async Task<PagedResult<T>> BuildPagedResultAsync(
+            IQueryable<T> countQuery,
+            IQueryable<T> dataQuery,
+            int pageNumber,
+            int pageSize,
+            CancellationToken cancellationToken)
+        {
+            // ضبط رقم الصفحة وحجمها لتجنب القيم غير الصالحة أو الأحجام الكبيرة جداً
+            pageNumber = pageNumber < 1 ? 1 : pageNumber;
+            pageSize = pageSize is < 1 or > 500 ? 10 : pageSize;
+
+            // جلب العدد الإجمالي من قاعدة البيانات
+            var totalCount = await countQuery.CountAsync(cancellationToken);
+
+            // جلب عناصر الصفحة المطلوبة فقط
+            var items = await dataQuery
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            // حساب إجمالي عدد الصفحات
+            var totalPages = totalCount == 0
+                ? 0
+                : (int)Math.Ceiling(totalCount / (double)pageSize);
+
+            return new PagedResult<T>
+            {
+                Items = items,
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                TotalPages = totalPages
+            };
         }
         // Kpis
         public async Task<decimal> SumAsync(

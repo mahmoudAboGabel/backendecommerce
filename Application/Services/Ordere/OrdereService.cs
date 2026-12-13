@@ -116,70 +116,84 @@
             // validate discont
             if (discount != null)
             {
-                if(discount.IsActive)
+                // يتم فحص اذا كان هناك قواعد خصم لهذا الخصم ام لا
+                bool exist = await _discountrulesRepository.ExistsAsync(d => d.DiscountId == discount.Id);
+                if(exist)
                 {
-                    if(DateTime.Now >= discount.StartDate && DateTime.Now <= discount.EndDate)
+                    if (discount.IsActive)
                     {
-                        var discountRules = await _discountrulesRepository.GetByExpretionAsync(d => d.DiscountId == product.DiscountId);
-                        cartItem.DiscountId = discount.Id;
-                        if (discount.DiscountTypeId == 11)
+                        if (DateTime.Now >= discount.StartDate && DateTime.Now <= discount.EndDate)
                         {
-                            // خصم بنسبة مئوية (Percentage Discount)
-                            cartItem.DiscountAmount = product.Price * (discountRules.DiscountValue / 100);
-                            if (cartItem.DiscountAmount <= 0)
-                                throw new NotFoundException($"Error Value {discountRules.DiscountValue}");
-                            cartItem.SubTotal = (product.Price - cartItem.DiscountAmount ) *  cartItem.Quantity;
-                        }
-                        else if (discount.DiscountTypeId == 12)
-                        {
-                            //خصم بقيمة ثابتة (Fixed Amount Discount)
-                            cartItem.DiscountAmount = discountRules.DiscountValue;
-                            if (cartItem.DiscountAmount <= 0)
-                                throw new NotFoundException($"Error Value {discountRules.DiscountValue}");
-                            cartItem.SubTotal = (product.Price - cartItem.DiscountAmount) * cartItem.Quantity;
-                        }
-                        else if (discount.DiscountTypeId == 14)
-                        {
-                            //اشتري واحد واحصل على الآخر (Buy One Get One)
-                            if (discountRules.BuyProductId == cartItem.ProductId && discountRules.BuyQuantity == cartItem.Quantity)
+                            var discountRules = await _discountrulesRepository.GetByExpretionAsync(d => d.DiscountId == product.DiscountId);
+                            cartItem.DiscountId = discount.Id;
+                            if (discount.DiscountTypeId == 11)
                             {
-                                cartItem.GiftProductId = discountRules.GiftProductId;
-                                cartItem.GiftQuantity = discountRules.GiftQuantity;
+                                // خصم بنسبة مئوية (Percentage Discount)
+                                cartItem.DiscountAmount = product.Price * (discountRules.DiscountValue / 100);
+                                if (cartItem.DiscountAmount <= 0)
+                                    throw new NotFoundException($"Error Value {discountRules.DiscountValue}");
                                 cartItem.SubTotal = (product.Price - cartItem.DiscountAmount) * cartItem.Quantity;
                             }
-                            cartItem.SubTotal = product.Price * cartItem.Quantity;
-                        }
-                        else if (discount.DiscountTypeId == 15)
-                        {
-                            //خصم الكمية (Bulk / Quantity Discount)
-                            if (discountRules.BuyProductId == cartItem.ProductId && discountRules.BuyQuantity == cartItem.Quantity)
+                            else if (discount.DiscountTypeId == 12)
                             {
+                                //خصم بقيمة ثابتة (Fixed Amount Discount)
                                 cartItem.DiscountAmount = discountRules.DiscountValue;
                                 if (cartItem.DiscountAmount <= 0)
                                     throw new NotFoundException($"Error Value {discountRules.DiscountValue}");
-                                cartItem.SubTotal = (product.Price * cartItem.Quantity ) - cartItem.DiscountAmount;
+                                cartItem.SubTotal = (product.Price - cartItem.DiscountAmount) * cartItem.Quantity;
                             }
-                            else
+                            else if (discount.DiscountTypeId == 14)
                             {
-                                cartItem.SubTotal = (product.Price * cartItem.Quantity);
+                                //اشتري واحد واحصل على الآخر (Buy One Get One)
+                                if (discountRules.BuyProductId == cartItem.ProductId && discountRules.BuyQuantity == cartItem.Quantity)
+                                {
+                                    cartItem.GiftProductId = discountRules.GiftProductId;
+                                    cartItem.GiftQuantity = discountRules.GiftQuantity;
+                                    cartItem.SubTotal = (product.Price - cartItem.DiscountAmount) * cartItem.Quantity;
+                                }
+                                cartItem.SubTotal = product.Price * cartItem.Quantity;
                             }
+                            else if (discount.DiscountTypeId == 15)
+                            {
+                                //خصم الكمية (Bulk / Quantity Discount)
+                                if (discountRules.BuyProductId == cartItem.ProductId && discountRules.BuyQuantity == cartItem.Quantity)
+                                {
+                                    cartItem.DiscountAmount = discountRules.DiscountValue;
+                                    if (cartItem.DiscountAmount <= 0)
+                                        throw new NotFoundException($"Error Value {discountRules.DiscountValue}");
+                                    cartItem.SubTotal = (product.Price * cartItem.Quantity) - cartItem.DiscountAmount;
+                                }
+                                else
+                                {
+                                    cartItem.SubTotal = (product.Price * cartItem.Quantity);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            cartItem.DiscountId = 0;
+                            cartItem.DiscountAmount = 0;
+                            cartItem.GiftProductId = 0;
+                            cartItem.GiftQuantity = 0;
+                            discount.IsActive = false;
+                            cartItem.SubTotal = cartItem.Price * cartItem.Quantity;
+                            _discountRepository.Update(discount);
+                            await _UnitOfWork.SaveChangesAsync();
                         }
                     }
                     else
                     {
-                        cartItem.DiscountId = 0;
-                        cartItem.DiscountAmount = 0;
-                        cartItem.GiftProductId = 0;
-                        cartItem.GiftQuantity = 0;
-                        discount.IsActive = false;
                         cartItem.SubTotal = cartItem.Price * cartItem.Quantity;
-                        _discountRepository.Update(discount);
-                        await _UnitOfWork.SaveChangesAsync();
                     }
                 }
-                else {
-                    cartItem.SubTotal = cartItem.Price * cartItem.Quantity;
+                else
+                {
+                    var editproduct = await _productsRepository.GetByIdAsync(product.Id);
+                    editproduct.DiscountId = null;
+                    _productsRepository.Update(editproduct);
+                    await _UnitOfWork.SaveChangesAsync();
                 }
+
             }
             else
             {
@@ -256,7 +270,6 @@
             // 2- fit main data
             CartDto cartDto = await CheckOut(dto);
             cartDto.Items.AddRange(items);
-
             // 3- Get coupon data if there
             Coupon? coupon = null;
             if (cartDto.CouponCode != null)
@@ -270,10 +283,10 @@
             order.TotalAmount = cartDto.TotalAmount - cartDto.Discount;
             order.ShippingCost = cartDto.ShippingAmount;
             order.Notes = cartDto.Notes;
-            order.OrderStatusId = 1;
+            order.OrderStatusId = cartDto.PaymentMethod == 5 ? 6 : 1;
             order.ApplicationUserID = cartDto.ApplicationUserID;
             order.CodeId = coupon?.Id ?? null;
-            order.PaymentMethodId = cartDto.PaymentMethod == 5 ? order.OrderStatusId = 6 : order.OrderStatusId = 1;
+            order.PaymentMethodId = cartDto.PaymentMethod;
             //cartDto.PaymentMethod == 5 = cod
             await _OrdereRepository.AddAsync(order);
             await _UnitOfWork.SaveChangesAsync();

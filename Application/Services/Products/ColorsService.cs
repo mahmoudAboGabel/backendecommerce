@@ -53,12 +53,14 @@
         }
         public async Task DeleteAsync(int Id)
         {
-            Color color = await _colorRepository.GetByIdAsync(Id);
+            Color? color = await _colorRepository.GetByExpretionAsync(x => x.Id == Id, x => x.Products);
             if (color == null)
             {
                 throw new KeyNotFoundException("color not found");
             }
-
+            bool exist = color.Products.Any();
+            if (exist)
+                throw new WrongException($"This Color {color.Name} Is Connected To Products");
             _colorRepository.Delete(color);
             await _unitOfWork.SaveChangesAsync();
         }

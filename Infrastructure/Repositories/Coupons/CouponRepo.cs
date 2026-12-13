@@ -9,31 +9,35 @@
         }
         public async Task<List<CouponDto>> GetCouponsaAllAsync()
         {
-            List<CouponDto> couponDtos =  await _context.Coupons
+            return await _context.Coupons
+                .AsNoTracking()
                 .Select(c => new CouponDto
                 {
                     Id = c.Id,
                     Code = c.Code,
                     MaxUsage = c.MaxUsage,
                     slug = c.Slug,
-                    UserUsed = _context.UserCoupons.Where(c2 => c2.CouponId == c.Id).Count(),
+
+                    UserUsed = c.UserCoupons.Count(),
+
                     Description = c.Description,
-                    Discount = c.DiscountValue,
+                    discountValue = c.DiscountValue,
                     ExpiryDate = c.ExpiryDate,
                     IsActive = c.IsActive,
-                    CreatedAt = c.CreatedAt
-                }
-                ).ToListAsync();
-            foreach ( var item in couponDtos )
-            {
-                item.userInfoDtos = await _context.UserCoupons.Where(u => u.CouponId == item.Id).Select(c => new UserInfoDto
-                {
-                    FullName = c.User.FullName,
-                    Email = c.User.Email,
-                    Role = c.User.Role.Name
-                }).ToListAsync();
-            }
-            return couponDtos;
+                    isPercentage = c.isPercentage,
+                    CreatedAt = c.CreatedAt,
+
+                    userInfoDtos = c.UserCoupons
+                        .Select(uc => new UserInfoDto
+                        {
+                            Id = uc.User.Id,
+                            FullName = uc.User.FullName,
+                            Email = uc.User.Email,
+                            Role = uc.User.Role.Name
+                        })
+                        .ToList()
+                })
+                .ToListAsync();
         }
     }
 }

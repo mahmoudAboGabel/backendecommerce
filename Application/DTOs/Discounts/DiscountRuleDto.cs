@@ -2,6 +2,7 @@
 {
     public class DiscountRuleDto
     {
+        public int Id { get; set; }
         [Required]
         public int DiscountId { get; set; }
 

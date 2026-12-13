@@ -8,7 +8,10 @@ global using System.Text;
 global using System.Linq.Expressions;
 global using System.Text.Json;
 global using System.Text.Json.Serialization;
-
+// Email Service
+global using MailKit.Net.Smtp;
+global using MailKit.Security;
+global using MimeKit;
 // microsoft lib
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.Options;
@@ -18,7 +21,6 @@ global using Microsoft.AspNetCore.Mvc;
 global using Microsoft.AspNetCore.Authentication.JwtBearer;
 global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.RateLimiting;
-
 // my project lib
 global using CommerceShop.Application.DTOs.Useres;
 global using CommerceShop.Application.Interfaces.Products;
@@ -74,3 +76,4 @@ global using CommerceShop.Application.DTOs.OverView;
 global using CommerceShop.Application.Interfaces.OverView;
 global using CommerceShop.Application.Services.OverView;
 global using System.Globalization;
+global using CommerceShop.Application.DTOs;

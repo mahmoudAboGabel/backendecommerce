@@ -72,7 +72,9 @@
             {
                 Name = dto.Name,
                 CategoryId = dto.CategoryId,
-                Slug = dto.slug
+                Slug = dto.slug,
+                Description = dto.Description,
+                IsActive = dto.IsActive,
             };
             await _SubCategoryRepository.AddAsync(Category);
             await _unitOfWork.SaveChangesAsync();
@@ -90,11 +92,13 @@
                 if (item.Id != Id)
                     throw new WrongException($"Slug Is Already Exist , SubCategory {item.Name}");
             }
-            SubCategory Category = await _SubCategoryRepository.GetByIdAsync(Id);
-            Category.Name = dto.Name;
-            Category.Description = dto.Description;
-            Category.CategoryId = dto.CategoryId;
-            _SubCategoryRepository.Update(Category);
+            SubCategory subCategory = await _SubCategoryRepository.GetByIdAsync(Id);
+            subCategory.Name = dto.Name;
+            subCategory.Description = dto.Description;
+            subCategory.Slug = dto.slug;
+            subCategory.IsActive = dto.IsActive;
+            subCategory.CategoryId = dto.CategoryId;
+            _SubCategoryRepository.Update(subCategory);
             await _unitOfWork.SaveChangesAsync();
         }
 

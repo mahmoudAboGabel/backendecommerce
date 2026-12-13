@@ -112,7 +112,9 @@ namespace CommerceShop.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Slug")
-                        .HasColumnType("nvarchar(450)");
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
@@ -122,8 +124,7 @@ namespace CommerceShop.Migrations
                     b.HasIndex("DiscountTypeId");
 
                     b.HasIndex("Slug")
-                        .IsUnique()
-                        .HasFilter("[Slug] IS NOT NULL");
+                        .IsUnique();
 
                     b.ToTable("discounts");
                 });
@@ -609,13 +610,14 @@ namespace CommerceShop.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Slug")
-                        .HasColumnType("nvarchar(450)");
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Slug")
-                        .IsUnique()
-                        .HasFilter("[Slug] IS NOT NULL");
+                        .IsUnique();
 
                     b.ToTable("Brands");
                 });
@@ -641,13 +643,14 @@ namespace CommerceShop.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Slug")
-                        .HasColumnType("nvarchar(450)");
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Slug")
-                        .IsUnique()
-                        .HasFilter("[Slug] IS NOT NULL");
+                        .IsUnique();
 
                     b.ToTable("Categories");
                 });
@@ -875,15 +878,16 @@ namespace CommerceShop.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Slug")
-                        .HasColumnType("nvarchar(450)");
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("Slug")
-                        .IsUnique()
-                        .HasFilter("[Slug] IS NOT NULL");
+                        .IsUnique();
 
                     b.ToTable("SubCategory");
                 });
@@ -920,7 +924,12 @@ namespace CommerceShop.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Slug")
-                        .HasColumnType("nvarchar(450)");
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("isPercentage")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -928,8 +937,7 @@ namespace CommerceShop.Migrations
                         .IsUnique();
 
                     b.HasIndex("Slug")
-                        .IsUnique()
-                        .HasFilter("[Slug] IS NOT NULL");
+                        .IsUnique();
 
                     b.ToTable("Coupons");
                 });
@@ -1105,7 +1113,7 @@ namespace CommerceShop.Migrations
             modelBuilder.Entity("CommerceShop.Models.Ordere.OrderStatusHistory", b =>
                 {
                     b.HasOne("CommerceShop.Models.Identity.ApplicationUser", "ApplicationUser")
-                        .WithMany()
+                        .WithMany("OrderStatusHistory")
                         .HasForeignKey("ApplicationUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1211,7 +1219,7 @@ namespace CommerceShop.Migrations
             modelBuilder.Entity("CommerceShop.Models.Product.ProductReview", b =>
                 {
                     b.HasOne("CommerceShop.Models.Identity.ApplicationUser", "ApplicationUser")
-                        .WithMany()
+                        .WithMany("ProductReview")
                         .HasForeignKey("ApplicationUserID")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -1284,7 +1292,11 @@ namespace CommerceShop.Migrations
 
             modelBuilder.Entity("CommerceShop.Models.Identity.ApplicationUser", b =>
                 {
+                    b.Navigation("OrderStatusHistory");
+
                     b.Navigation("Orders");
+
+                    b.Navigation("ProductReview");
 
                     b.Navigation("userCoupons");
                 });

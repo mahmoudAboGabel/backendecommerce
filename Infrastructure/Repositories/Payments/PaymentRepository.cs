@@ -20,11 +20,11 @@
                 Select(p => new PaymentListDto
                 {
                     TransactionNumber = p.PaymobTransactionId,
-                    OrderNumber = p.Order.OrderNumber,
+                    OrderNumber = $"ORD-{p.Order.Id}",
                     CustomerName = p.Order.User.FullName,
                     PaymentMethod = p.PaymentMethod.Name,
                     AmountPaid = p.Amount,
-                    PaymentStatus = p.Status == true ? "Succfully" : "Field",
+                    PaymentStatus = p.Status == true ? "Successfuly" : "failed",
                     PaymentDate = p.PaymentDate
                 }).ToListAsync();
         }

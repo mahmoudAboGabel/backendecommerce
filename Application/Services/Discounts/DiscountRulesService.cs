@@ -44,6 +44,7 @@
 
                 result.Add(new DiscountRuleDto
                 {
+                    Id = item.DiscountRuleId,
                     DiscountId = item.DiscountId,
 
                     BuyProductId = item.BuyProductId,

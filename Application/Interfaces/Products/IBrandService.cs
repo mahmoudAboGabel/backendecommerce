@@ -9,6 +9,7 @@
         Task<BrandDto> GetAsync(string slug);
         Task AddAsync(BrandDto dto);
         Task UpdateAsync(int Id,BrandDto dto);
+        Task UpdateStateAsync(int id, bool IsActive);
         Task DeleteAsync(int Id);
     }
 }

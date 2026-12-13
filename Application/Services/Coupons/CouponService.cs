@@ -47,7 +47,8 @@
             coupon.Slug = dto.slug;
             coupon.MaxUsage = dto.MaxUsage;
             coupon.Description = dto.Description;
-            coupon.DiscountValue = dto.Discount;
+            coupon.DiscountValue = dto.discountValue;
+            coupon.isPercentage = dto.isPercentage;
             coupon.ExpiryDate = dto.ExpiryDate;
             coupon.IsActive = dto.IsActive;
             var item = await _CouponRepo.Unique(coupon.Slug);
@@ -74,8 +75,9 @@
             coupon.MaxUsage = dto.MaxUsage;
             coupon.Description = dto.Description;
             coupon.Slug = dto.slug;
-            coupon.DiscountValue = dto.Discount;
+            coupon.DiscountValue = dto.discountValue;
             coupon.ExpiryDate = dto.ExpiryDate;
+            coupon.isPercentage = dto.isPercentage;
             coupon.IsActive = dto.IsActive;
             _CouponRepo.Update(coupon);
             await _unitOfWork.SaveChangesAsync();

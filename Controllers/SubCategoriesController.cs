@@ -61,7 +61,7 @@
         // Admin Only
         [HttpPut("{id:int}")]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> Update(int id, [FromBody] SubCategoryDto dto)
+        public async Task<IActionResult> Update(int id, SubCategoryDto dto)
         {
             await _subCategoryService.UpdateAsync(id, dto);
 
@@ -70,7 +70,6 @@
                 Message = "SubCategory updated successfully"
             });
         }
-
         // DELETE: api/SubCategories/5
         // Admin Only
         [HttpDelete("{id:int}")]

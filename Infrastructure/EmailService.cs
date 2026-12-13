@@ -1,8 +1,4 @@
-﻿using MailKit.Net.Smtp;
-using MailKit.Security;
-using MimeKit;
-
-namespace CommerceShop.Infrastructure
+﻿namespace CommerceShop.Infrastructure
 {
     public class EmailService : IEmailService
     {

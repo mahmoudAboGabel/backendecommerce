@@ -37,7 +37,7 @@
         }
         public async Task AddAsync(SizeDto dto)
         {
-            Size Size = new Size
+            var Size = new Size
             {
                 Name = dto.Name,
             };
@@ -53,12 +53,14 @@
         }
         public async Task DeleteAsync(int Id)
         {
-            Size Size = await _sizeRepository.GetByIdAsync(Id);
+            var Size = await _sizeRepository.GetByExpretionAsync(x => x.Id == Id, x => x.Products);
             if (Size == null)
             {
                 throw new KeyNotFoundException("Size not found");
             }
-
+            bool exist = Size.Products.Any();
+            if (exist)
+                throw new WrongException($"This Size {Size.Name} Is Connected To Products");
             _sizeRepository.Delete(Size);
             await _unitOfWork.SaveChangesAsync();
         }

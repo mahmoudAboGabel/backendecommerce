@@ -72,7 +72,17 @@
                 Message = "Brand updated successfully"
             });
         }
+        [HttpPut("UpdateState/{id:int}")]
+        [Authorize(Roles = "Administrator")]
+        public async Task<IActionResult> UpdateState(int id, bool IsActive = true)
+        {
+            await _brandService.UpdateStateAsync(id, IsActive);
 
+            return Ok(new
+            {
+                Message = "Brand updated Active successfully"
+            });
+        }
         // DELETE: api/Brands/5
         // Admin Only
         [HttpDelete("{id:int}")]

@@ -33,6 +33,7 @@
             );
             return items.Select(s => new DiscountDto
             {
+                Id = s.Id,
                 Name = s.Name,
                 DiscountTypeId = s.DiscountTypeId,
                 DiscountType = s.DiscountType.Name,
@@ -48,6 +49,7 @@
             var items = await _discountsRepo.FindAsync(d => d.IsActive == true,d => d.DiscountType);
             return items.Select(s => new DiscountDto
             {
+                Id = s.Id,
                 Name = s.Name,
                 DiscountTypeId = s.DiscountTypeId,
                 DiscountType = s.DiscountType.Name,
@@ -99,7 +101,7 @@
                 string newpath = await _FileService.SaveImagesAsync(Dto.FileImage, "discount");
                 Discounts.DiscountImage = newpath;
             }
-
+            Discounts.Slug = Dto.Slug;
             Discounts.StartDate = Dto.StartDate;
             Discounts.EndDate = Dto.EndDate;
             Discounts.IsActive = Dto.IsActive;

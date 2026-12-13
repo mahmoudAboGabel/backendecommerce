@@ -224,17 +224,24 @@ namespace CommerceShop
             builder.Services.AddInfrastructure();
 
             builder.Services.AddHttpClient();
+            // Save Server from Repet Response
             builder.Services.AddRateLimiter(o =>
             o.AddFixedWindowLimiter("api", opt =>
             {
                 opt.PermitLimit = 50;
                 opt.Window = TimeSpan.FromMinutes(1);
             }));
+            // Save Data in to Ram
+            builder.Services.AddOutputCache(options =>
+            {
+                options.AddPolicy("ProductsExportPolicy", policy =>
+                    policy.Expire(TimeSpan.FromMinutes(5)));
+            });
             // ============================================================
             // 12. بناء الـ Application
             // ============================================================
             var app = builder.Build();
-
+            app.UseOutputCache();
             app.UseMiddleware<GlobalExceptionMiddleware>();
             app.UseSession();
 
