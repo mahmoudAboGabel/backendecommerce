@@ -295,11 +295,11 @@
             }
         }
 
-        public async Task Delete(int productId)
+        public async Task Delete(int productId, CancellationToken cancellationToken = default)
         {
             // 1. Get Product
             Product product =
-                await _productsRepository.GetByIdAsync(productId);
+                await _productsRepository.GetByIdAsync(productId, cancellationToken);
 
             if (product == null)
                 throw new NotFoundException("Product not found");
@@ -307,7 +307,8 @@
             // 2. Check Discount Rules
             bool exist = await _discountrulesRepo.ExistsAsync(
                 d => d.GiftProductId == product.Id ||
-                     d.BuyProductId == product.Id);
+                     d.BuyProductId == product.Id,
+                cancellationToken);
 
             if (exist)
                 throw new WrongException(
@@ -315,7 +316,8 @@
 
             // 3. Check Product Reviews
             exist = await _ProductReviewRepository.ExistsAsync(
-                p => p.ProductId == product.Id);
+                p => p.ProductId == product.Id,
+                cancellationToken);
 
             if (exist)
                 throw new WrongException(
@@ -323,18 +325,29 @@
 
             // 4. Check Product Orders
             exist = await _OrdereDetailsRepository.ExistsAsync(
-                p => p.ProductId == product.Id);
+                p => p.ProductId == product.Id,
+                cancellationToken);
 
             if (exist)
                 throw new WrongException(
                     $"This {product.Name} Is Connected To Product Orders");
 
             // 5. Get Product Media
-            var images = await _ProductImageRepository
-                .FindAsync(p => p.ProductId == productId);
+            var images = await Pagination.ReadAllPagesAsync(
+                (page, size, ct) => _ProductImageRepository.FindAsync(
+                    page,
+                    size,
+                    p => p.ProductId == productId,
+                    ct),
+                cancellationToken);
 
-            var videos = await _ProductVedioRepository
-                .FindAsync(p => p.ProductId == productId);
+            var videos = await Pagination.ReadAllPagesAsync(
+                (page, size, ct) => _ProductVedioRepository.FindAsync(
+                    page,
+                    size,
+                    p => p.ProductId == productId,
+                    ct),
+                cancellationToken);
 
             // 6. Get Media URLs
             var mediaUrls = images
@@ -351,7 +364,7 @@
             _productsRepository.Delete(product);
 
             // 9. Save Database Changes
-            await _UnitOfWork.SaveChangesAsync();
+            await _UnitOfWork.SaveChangesAsync(cancellationToken);
 
             // 10. Delete Physical Files
             await _fileService.DeleteFile(mediaUrls);

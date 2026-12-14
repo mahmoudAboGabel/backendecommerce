@@ -1,7 +1,11 @@
-﻿namespace CommerceShop.Infrastructure.Repositories
+﻿// حافظ على أي using خاصة بمشروعك (AppDbContext و PagedResult)
+namespace CommerceShop.Infrastructure.Repositories
 {
     public class GenaricRepository<T> : IGenaricRepository<T> where T : class
     {
+        private const int DefaultPageSize = 10;
+        private const int MaxPageSize = 500;
+
         protected readonly AppDbContext _context;
         private readonly DbSet<T> _dbSet;
 
@@ -12,79 +16,27 @@
         }
 
         /// <summary>
-        /// استرجاع جميع السجلات مع دعم التقسيم إلى صفحات (Pagination).
+        /// استرجاع جميع السجلات مع التقسيم إلى صفحات، مرتبة بالمفتاح الأساسي.
         /// </summary>
-        /// <param name="pageNumber">رقم الصفحة المطلوبة (يبدأ من 1).</param>
-        /// <param name="pageSize">عدد العناصر في الصفحة الواحدة (الحد الأقصى 500).</param>
-        /// <param name="cancellationToken">رمز إلغاء العملية غير المتزامنة.</param>
-        /// <param name="includes">العلاقات المرتبطة المطلوب تحميلها (Eager Loading).</param>
-        /// <returns>نتيجة مقسمة إلى صفحات تحتوي على العناصر وبيانات الترقيم.</returns>
+        /// <param name="pageNumber">رقم الصفحة (يبدأ من 1).</param>
+        /// <param name="pageSize">عدد العناصر في الصفحة (الحد الأقصى 500).</param>
+        /// <param name="cancellationToken">رمز إلغاء العملية.</param>
+        /// <param name="includes">العلاقات المطلوب تحميلها.</param>
         public async Task<PagedResult<T>> GetAllAsync(
             int pageNumber,
             int pageSize,
             CancellationToken cancellationToken = default,
             params Expression<Func<T, object>>[] includes)
         {
-            // حساب إجمالي السجلات في الجدول بدون تحميل العلاقات أو تتبع الكيانات
             var countQuery = _dbSet.AsNoTracking();
-
-            // بناء استعلام جلب البيانات مع العلاقات المرتبطة
-            var dataQuery = ApplyIncludes(includes).AsNoTracking();
+            var dataQuery = OrderByPrimaryKey(ApplyIncludes(includes).AsNoTracking());
 
             return await BuildPagedResultAsync(countQuery, dataQuery, pageNumber, pageSize, cancellationToken);
         }
 
-        public async Task<T> GetByIdAsync(int id)
-        {
-            return await _dbSet.FindAsync(id);
-        }
-        public async Task<T> GetByIdAsync(string id)
-        {
-            return await _dbSet.FindAsync(id);
-        }
-
-        public async Task<T?> GetByExpretionAsync(
-            Expression<Func<T, bool>> predicate,
-            params Expression<Func<T, object>>[] includes)
-        {
-            return await ApplyIncludes(includes)
-                .FirstOrDefaultAsync(predicate);
-        }
-
-        public async Task AddAsync(T entity)
-        {
-            await _dbSet.AddAsync(entity);
-        }
-        public async Task AddAsync(IEnumerable<T> entity)
-        {
-            await _dbSet.AddRangeAsync(entity);
-        }
-        public async Task<bool> ExistsAsync(Expression<Func<T, bool>> predicate)
-        {
-            return await _dbSet.AnyAsync(predicate);
-        }
-        public void Update(T entity)
-        {
-            _dbSet.Update(entity);
-        }
-
-        public void Delete(T entity)
-        {
-            _dbSet.Remove(entity);
-        }
-        public void Delete(IEnumerable<T> entities)
-        {
-            _dbSet.RemoveRange(entities);
-        }
         /// <summary>
-        /// البحث عن سجلات مطابقة لشرط محدد مع دعم التقسيم إلى صفحات (Pagination).
+        /// البحث بشرط مع التقسيم إلى صفحات، مرتبة بالمفتاح الأساسي.
         /// </summary>
-        /// <param name="pageNumber">رقم الصفحة المطلوبة (يبدأ من 1).</param>
-        /// <param name="pageSize">عدد العناصر في الصفحة الواحدة (الحد الأقصى 500).</param>
-        /// <param name="predicate">شرط البحث والتصفية.</param>
-        /// <param name="cancellationToken">رمز إلغاء العملية غير المتزامنة.</param>
-        /// <param name="includes">العلاقات المرتبطة المطلوب تحميلها (Eager Loading).</param>
-        /// <returns>نتيجة مقسمة إلى صفحات تحتوي على العناصر وبيانات الترقيم.</returns>
         public async Task<PagedResult<T>> FindAsync(
             int pageNumber,
             int pageSize,
@@ -92,44 +44,122 @@
             CancellationToken cancellationToken = default,
             params Expression<Func<T, object>>[] includes)
         {
-            // حساب إجمالي السجلات المطابقة للشرط بدون تحميل العلاقات أو تتبع الكيانات
-            var countQuery = _dbSet
-                .AsNoTracking()
-                .Where(predicate);
-
-            // بناء استعلام جلب البيانات مع العلاقات المرتبطة والفلترة
-            var dataQuery = ApplyIncludes(includes)
-                .AsNoTracking()
-                .Where(predicate);
+            var countQuery = _dbSet.AsNoTracking().Where(predicate);
+            var dataQuery = OrderByPrimaryKey(
+                ApplyIncludes(includes).AsNoTracking().Where(predicate));
 
             return await BuildPagedResultAsync(countQuery, dataQuery, pageNumber, pageSize, cancellationToken);
         }
-        /// <summary>
-        /// يطبق عبارات Include المطلوبة على _dbSet لتحميل العلاقات المرتبطة.
-        /// </summary>
-        private IQueryable<T> ApplyIncludes(
+
+        public async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+            => await _dbSet.FindAsync(new object[] { id }, cancellationToken);
+
+        public async Task<T?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+            => await _dbSet.FindAsync(new object[] { id }, cancellationToken);
+
+        public async Task<T?> GetByExpretionAsync(
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default,
             params Expression<Func<T, object>>[] includes)
+            => await ApplyIncludes(includes).FirstOrDefaultAsync(predicate, cancellationToken);
+
+        public async Task<T?> Unique(string slug, CancellationToken cancellationToken = default)
+        {
+            if (_context.Model.FindEntityType(typeof(T))?.FindProperty("Slug") is null)
+                throw new InvalidOperationException($"{typeof(T).Name} لا يحتوي على خاصية Slug.");
+
+            return await _dbSet.FirstOrDefaultAsync(
+                e => EF.Property<string>(e, "Slug") == slug,
+                cancellationToken);
+        }
+
+        public async Task<bool> ExistsAsync(
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
+            => await _dbSet.AnyAsync(predicate, cancellationToken);
+
+        public async Task AddAsync(T entity, CancellationToken cancellationToken = default)
+            => await _dbSet.AddAsync(entity, cancellationToken);
+
+        public async Task AddAsync(IEnumerable<T> entity, CancellationToken cancellationToken = default)
+            => await _dbSet.AddRangeAsync(entity, cancellationToken);
+
+        public void Update(T entity)
+        {
+            // الكيان المتتبع تغييراته بتتحسب تلقائيا عند الحفظ
+            if (_context.Entry(entity).State == EntityState.Detached)
+                _dbSet.Update(entity);
+        }
+
+        public void Delete(T entity) => _dbSet.Remove(entity);
+
+        public void Delete(IEnumerable<T> entities) => _dbSet.RemoveRange(entities);
+
+        // KPIs
+        public async Task<decimal> SumAsync(
+            Expression<Func<T, decimal>> selector,
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
+            => await _dbSet.Where(predicate).SumAsync(selector, cancellationToken);
+
+        public async Task<decimal> MinAsync(
+            Expression<Func<T, decimal>> selector,
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
+            => await NullableValues(selector, predicate).MinAsync(cancellationToken) ?? 0m;
+
+        public async Task<decimal> MaxAsync(
+            Expression<Func<T, decimal>> selector,
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
+            => await NullableValues(selector, predicate).MaxAsync(cancellationToken) ?? 0m;
+
+        public async Task<decimal> AverageAsync(
+            Expression<Func<T, decimal>> selector,
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
+            => await NullableValues(selector, predicate).AverageAsync(cancellationToken) ?? 0m;
+
+        public async Task<int> CountAsync(
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default)
+            => await _dbSet.CountAsync(predicate, cancellationToken);
+
+        // تحويل القيم إلى decimal? عشان النتيجة الفاضية ترجع null بدل exception
+        private IQueryable<decimal?> NullableValues(
+            Expression<Func<T, decimal>> selector,
+            Expression<Func<T, bool>> predicate)
+            => _dbSet.Where(predicate).Select(selector).Select(x => (decimal?)x);
+
+        private IQueryable<T> ApplyIncludes(params Expression<Func<T, object>>[] includes)
         {
             IQueryable<T> query = _dbSet;
 
             foreach (var include in includes)
-            {
                 query = query.Include(include);
-            }
 
             return query;
         }
 
-        public async Task<T?> Unique(string slug)
+        // ترتيب ثابت ضروري عشان Skip/Take يرجعوا صفحات صحيحة
+        private IQueryable<T> OrderByPrimaryKey(IQueryable<T> query)
         {
-            var entity = await GetByExpretionAsync(
-                e => EF.Property<string>(e, "Slug") == slug
-            );
-            return entity;
+            var key = _context.Model.FindEntityType(typeof(T))?.FindPrimaryKey();
+            if (key is null)
+                return query;
+
+            IOrderedQueryable<T>? ordered = null;
+            foreach (var property in key.Properties)
+            {
+                var name = property.Name;
+                ordered = ordered is null
+                    ? query.OrderBy(e => EF.Property<object>(e, name))
+                    : ordered.ThenBy(e => EF.Property<object>(e, name));
+            }
+
+            return ordered ?? query;
         }
-        /// <summary>
-        /// دالة مساعدة لتنفيذ الترقيم وحساب عدد الصفحات وإرجاع PagedResult بأمان.
-        /// </summary>
+
         private static async Task<PagedResult<T>> BuildPagedResultAsync(
             IQueryable<T> countQuery,
             IQueryable<T> dataQuery,
@@ -137,23 +167,18 @@
             int pageSize,
             CancellationToken cancellationToken)
         {
-            // ضبط رقم الصفحة وحجمها لتجنب القيم غير الصالحة أو الأحجام الكبيرة جداً
-            pageNumber = pageNumber < 1 ? 1 : pageNumber;
-            pageSize = pageSize is < 1 or > 500 ? 10 : pageSize;
+            pageNumber = Math.Max(pageNumber, 1);
+            pageSize = pageSize < 1 ? DefaultPageSize : Math.Min(pageSize, MaxPageSize);
 
-            // جلب العدد الإجمالي من قاعدة البيانات
             var totalCount = await countQuery.CountAsync(cancellationToken);
 
-            // جلب عناصر الصفحة المطلوبة فقط
+            // منع الـ overflow لو رقم الصفحة كبير جدا
+            var skip = (int)Math.Min((long)(pageNumber - 1) * pageSize, int.MaxValue);
+
             var items = await dataQuery
-                .Skip((pageNumber - 1) * pageSize)
+                .Skip(skip)
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);
-
-            // حساب إجمالي عدد الصفحات
-            var totalPages = totalCount == 0
-                ? 0
-                : (int)Math.Ceiling(totalCount / (double)pageSize);
 
             return new PagedResult<T>
             {
@@ -161,58 +186,8 @@
                 PageNumber = pageNumber,
                 PageSize = pageSize,
                 TotalCount = totalCount,
-                TotalPages = totalPages
+                TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
             };
-        }
-        // Kpis
-        public async Task<decimal> SumAsync(
-            Expression<Func<T, decimal>> selector,
-            Expression<Func<T, bool>> predicate)
-        {
-            return await _dbSet
-                .Where(predicate)
-                .SumAsync(selector);
-        }
-        public async Task<decimal> SumAsync(
-            Expression<Func<T, decimal>> selector)
-        {
-            return await _dbSet
-                .SumAsync(selector);
-        }
-        public async Task<decimal> MinAsync(
-            Expression<Func<T, decimal>> selector,
-            Expression<Func<T, bool>> predicate)
-        {
-            return await _dbSet
-                .Where(predicate)
-                .MinAsync(selector);
-        }
-        public async Task<decimal> MaxAsync(
-            Expression<Func<T, decimal>> selector,
-            Expression<Func<T, bool>> predicate)
-        {
-            return await _dbSet
-                .Where(predicate)
-                .MaxAsync(selector);
-        }
-        public async Task<decimal> AverageAsync(
-            Expression<Func<T, decimal>> selector,
-            Expression<Func<T, bool>> predicate)
-        {
-            return await _dbSet
-                .Where(predicate)
-                .AverageAsync(selector);
-        }
-        public async Task<int> CountAsync(
-            Expression<Func<T, bool>> predicate)
-        {
-            return await _dbSet
-                .CountAsync(predicate);
-        }
-        public async Task<int> CountAsync()
-        {
-            return await _dbSet
-                .CountAsync();
         }
     }
 }

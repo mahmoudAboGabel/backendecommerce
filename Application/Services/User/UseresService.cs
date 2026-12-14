@@ -49,7 +49,7 @@
             _userRepository.Update(user);
             await _unitOfWork.SaveChangesAsync();
         }
-        public async Task Delete(string USerId)
+        public async Task Delete(string USerId, CancellationToken cancellationToken = default)
         {
             // فحص اذا كان العميل مرتبط بأي طلب ام لا
             var user = await _userRepository.GetUserByIdAsync(USerId);
@@ -60,36 +60,51 @@
             // Exist Order coupon
             bool Exist = false;
 
-            Exist = await _ordereRepository.ExistsAsync(x => x.ApplicationUserID == user.Id);
+            Exist = await _ordereRepository.ExistsAsync(x => x.ApplicationUserID == user.Id, cancellationToken);
 
             if (Exist)
                 throw new WrongException($"This User {user.FullName} Is Connected To Orders");
 
-            var productreview = await _ProductReviewRepository.FindAsync(x => x.ApplicationUserID == user.Id);
-            if (productreview != null)
+            var productreview = await Pagination.ReadAllPagesAsync(
+                (page, size, ct) => _ProductReviewRepository.FindAsync(
+                    page, size, x => x.ApplicationUserID == user.Id, ct),
+                cancellationToken);
+            if (productreview.Count > 0)
                 _ProductReviewRepository.Delete(productreview);
 
-            var orderhistory = await _orderstatushistoryRepository.FindAsync(x => x.ApplicationUserId == user.Id);
-            if (orderhistory != null)
+            var orderhistory = await Pagination.ReadAllPagesAsync(
+                (page, size, ct) => _orderstatushistoryRepository.FindAsync(
+                    page, size, x => x.ApplicationUserId == user.Id, ct),
+                cancellationToken);
+            if (orderhistory.Count > 0)
                 _orderstatushistoryRepository.Delete(orderhistory);
 
-            var refrechtoken = await _RefreshTokenRepository.FindAsync(x => x.UserId == user.Id);
-            if (refrechtoken != null)
+            var refrechtoken = await Pagination.ReadAllPagesAsync(
+                (page, size, ct) => _RefreshTokenRepository.FindAsync(
+                    page, size, x => x.UserId == user.Id, ct),
+                cancellationToken);
+            if (refrechtoken.Count > 0)
                 _RefreshTokenRepository.Delete(refrechtoken);
 
-            var activitylogin = await _ActivityLogsRepo.FindAsync(x => x.UserId == user.Id);
-            if (activitylogin != null)
+            var activitylogin = await Pagination.ReadAllPagesAsync(
+                (page, size, ct) => _ActivityLogsRepo.FindAsync(
+                    page, size, x => x.UserId == user.Id, ct),
+                cancellationToken);
+            if (activitylogin.Count > 0)
                 _ActivityLogsRepo.Delete(activitylogin);
 
-            var usercoupon = await _UserCouponsRepository.FindAsync(x => x.UserId == user.Id);
-            if (usercoupon != null)
+            var usercoupon = await Pagination.ReadAllPagesAsync(
+                (page, size, ct) => _UserCouponsRepository.FindAsync(
+                    page, size, x => x.UserId == user.Id, ct),
+                cancellationToken);
+            if (usercoupon.Count > 0)
                 _UserCouponsRepository.Delete(usercoupon);
 
             if (user.ProfileImage != null)
                 await _fileService.DeleteFile(user.ProfileImage);
 
             _userRepository.Delete(user);
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }
 }

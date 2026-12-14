@@ -15,18 +15,21 @@
         // GET: api/Colors
         // Admin Only
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
-            var colors = await _colorService.GetAllAsync();
+            var colors = await _colorService.GetAllAsync(pageNumber, pageSize, cancellationToken);
 
             return Ok(colors);
         }
 
         // GET: api/Colors/5
         [HttpGet("{id:int}")]
-        public async Task<IActionResult> Get(int id)
+        public async Task<IActionResult> Get(int id, CancellationToken cancellationToken = default)
         {
-            var color = await _colorService.GetAsync(id);
+            var color = await _colorService.GetAsync(id, cancellationToken);
 
             return Ok(color);
         }
@@ -34,9 +37,9 @@
         // POST: api/Colors
         // Admin Only
         [HttpPost]
-        public async Task<IActionResult> Add([FromBody] ColorDto dto)
+        public async Task<IActionResult> Add([FromBody] ColorDto dto, CancellationToken cancellationToken = default)
         {
-            await _colorService.AddAsync(dto);
+            await _colorService.AddAsync(dto, cancellationToken);
 
             return Ok(new
             {
@@ -47,9 +50,9 @@
         // PUT: api/Colors/5
         // Admin Only
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] ColorDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] ColorDto dto, CancellationToken cancellationToken = default)
         {
-            await _colorService.UpdateAsync(id, dto);
+            await _colorService.UpdateAsync(id, dto, cancellationToken);
 
             return Ok(new
             {
@@ -60,9 +63,9 @@
         // DELETE: api/Colors/5
         // Admin Only
         [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken = default)
         {
-            await _colorService.DeleteAsync(id);
+            await _colorService.DeleteAsync(id, cancellationToken);
 
             return Ok(new
             {

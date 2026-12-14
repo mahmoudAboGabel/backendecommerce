@@ -3,10 +3,13 @@
     public interface IColorService
     {
         // just for admin
-        Task<List<ColorDto>> GetAllAsync();
-        Task<ColorDto> GetAsync(int Id);
-        Task AddAsync(ColorDto dto);
-        Task UpdateAsync(int Id, ColorDto dto);
-        Task DeleteAsync(int Id);
+        Task<PagedResult<ColorDto>> GetAllAsync(
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default);
+        Task<ColorDto> GetAsync(int Id, CancellationToken cancellationToken = default);
+        Task AddAsync(ColorDto dto, CancellationToken cancellationToken = default);
+        Task UpdateAsync(int Id, ColorDto dto, CancellationToken cancellationToken = default);
+        Task DeleteAsync(int Id, CancellationToken cancellationToken = default);
     }
 }

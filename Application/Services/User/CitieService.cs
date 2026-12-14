@@ -64,22 +64,25 @@
             return true;
         }
 
-        public async Task<bool> DeleteAsync(int id,bool Exist)
+        public async Task<bool> DeleteAsync(int id, bool Exist, CancellationToken cancellationToken = default)
         {
-            var city = await _citieRepo.GetByIdAsync(id);
+            var city = await _citieRepo.GetByIdAsync(id, cancellationToken);
             if (city is null)
                 return false;
 
-            var citys = await _userRepository.ExistsAsync(u => u.CityId == city.Id);
+            var citys = await _userRepository.ExistsAsync(u => u.CityId == city.Id, cancellationToken);
 
             if (citys)
             {
                 if(Exist)
                 {
-                    var useres = await _userRepository.FindAsync(u => u.CityId == city.Id);
+                    var useres = await Pagination.ReadAllPagesAsync(
+                        (page, size, ct) => _userRepository.FindAsync(
+                            page, size, u => u.CityId == city.Id, ct),
+                        cancellationToken);
                     foreach(var user in useres)
                     {
-                        await _UseresService.Delete(user.Id);
+                        await _UseresService.Delete(user.Id, cancellationToken);
                     }
                 }
                 else
@@ -89,7 +92,7 @@
             }
 
             _citieRepo.Delete(city);
-            await _UnitOfWork.SaveChangesAsync();
+            await _UnitOfWork.SaveChangesAsync(cancellationToken);
             return true;
         }
     }

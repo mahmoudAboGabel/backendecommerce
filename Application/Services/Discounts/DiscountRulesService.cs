@@ -18,17 +18,26 @@
             _productsRepository = productsRepository;
             _unitOfWork = unitOfWork;
         }
-        public async Task<List<DiscountRuleDto>> GetAllAsync()
+        public async Task<PagedResult<DiscountRuleDto>> GetAllAsync(
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
+            pageNumber = Pagination.NormalizePageNumber(pageNumber);
+            pageSize = Pagination.NormalizePageSize(pageSize);
+
             // return discount rules
-            var items = await _discountsRulesRepo.GetAllAsync();
+            var items = await _discountsRulesRepo.GetAllAsync(pageNumber, pageSize, cancellationToken);
 
             var result = new List<DiscountRuleDto>();
 
-            foreach (var item in items)
+            foreach (var item in items.Items ?? [])
             {
                 // return productdto
-                var BuyProduct = await _productsRepository.GetByExpretionAsync(p =>p.Id == item.BuyProductId,p => p.Images);
+                var BuyProduct = await _productsRepository.GetByExpretionAsync(
+                    p => p.Id == item.BuyProductId,
+                    cancellationToken,
+                    p => p.Images);
 
                 int productId = 0;
 
@@ -36,7 +45,10 @@
                 if (item.GiftProductId.HasValue)
                 {
                     GiftProduct = await _productsRepository
-                        .GetByExpretionAsync(p =>p.Id ==item.GiftProductId.Value, p => p.Images);
+                        .GetByExpretionAsync(
+                            p => p.Id == item.GiftProductId.Value,
+                            cancellationToken,
+                            p => p.Images);
                     if (GiftProduct == null)
                         throw new NotFoundException("Product Not Found!");
                     productId = GiftProduct.Id;
@@ -62,20 +74,27 @@
                     IsActive = item.IsActive
                 });
             }
-            return result;
+            return new PagedResult<DiscountRuleDto>
+            {
+                Items = result,
+                PageNumber = items.PageNumber,
+                PageSize = items.PageSize,
+                TotalCount = items.TotalCount,
+                TotalPages = items.TotalPages
+            };
         }
 
-        public async Task AddDiscount(DiscountRuleDto dto)
+        public async Task AddDiscount(DiscountRuleDto dto, CancellationToken cancellationToken = default)
         {
             // 1. Check Discount
-            var discount = await _discountsRepo.GetByIdAsync(dto.DiscountId);
+            var discount = await _discountsRepo.GetByIdAsync(dto.DiscountId, cancellationToken);
 
             if (discount is null)
                 throw new NotFoundException("Discount was not found.");
 
             // 2. Check Buy Product
             var buyProduct = await _productsRepository
-                .GetByIdAsync(dto.BuyProductId);
+                .GetByIdAsync(dto.BuyProductId, cancellationToken);
 
             if (buyProduct is null)
                 throw new NotFoundException("Buy product was not found.");
@@ -106,7 +125,7 @@
 
                 // Check Gift Product
                 var giftProduct = await _productsRepository
-                    .GetByIdAsync(dto.GiftProductId);
+                    .GetByIdAsync(dto.GiftProductId, cancellationToken);
 
                 if (giftProduct is null)
                     throw new NotFoundException("Gift product was not found.");
@@ -143,7 +162,7 @@
                 IsActive = dto.IsActive
             };
 
-            await _discountsRulesRepo.AddAsync(rule);
+            await _discountsRulesRepo.AddAsync(rule, cancellationToken);
 
             // 9. Assign Discount To Buy Product
             buyProduct.DiscountId = dto.DiscountId;
@@ -151,33 +170,33 @@
             _productsRepository.Update(buyProduct);
 
             // 10. Save Changes
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
 
-        public async Task UpdateAddDiscount(int id, DiscountRuleDto dto)
+        public async Task UpdateAddDiscount(int id, DiscountRuleDto dto, CancellationToken cancellationToken = default)
         {
             // 1. Get existing discount rule
-            var rule = await _discountsRulesRepo.GetByIdAsync(id);
+            var rule = await _discountsRulesRepo.GetByIdAsync(id, cancellationToken);
 
             if (rule is null)
                 throw new NotFoundException("Discount rule was not found.");
 
             // 2. Validate discount
-            var discount = await _discountsRepo.GetByIdAsync(dto.DiscountId);
+            var discount = await _discountsRepo.GetByIdAsync(dto.DiscountId, cancellationToken);
 
             if (discount is null)
                 throw new NotFoundException("Discount was not found.");
 
             // 3. Get old and new buy products
             var oldProduct = await _productsRepository
-                .GetByIdAsync(rule.BuyProductId);
+                .GetByIdAsync(rule.BuyProductId, cancellationToken);
 
             if (oldProduct is null)
                 throw new NotFoundException("The previously assigned buy product was not found.");
 
             var newProduct = await _productsRepository
-                .GetByIdAsync(dto.BuyProductId);
+                .GetByIdAsync(dto.BuyProductId, cancellationToken);
 
             if (newProduct is null)
                 throw new NotFoundException("Buy product was not found.");
@@ -208,7 +227,7 @@
 
                 // Get gift product
                 var giftProduct = await _productsRepository
-                    .GetByIdAsync(dto.GiftProductId);
+                    .GetByIdAsync(dto.GiftProductId, cancellationToken);
 
                 if (giftProduct is null)
                     throw new NotFoundException("Gift product was not found.");
@@ -268,19 +287,19 @@
             _discountsRulesRepo.Update(rule);
 
             // 12. Save all changes
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
-        public async Task DeleteDiscount(int Id)
+        public async Task DeleteDiscount(int Id, CancellationToken cancellationToken = default)
         {
-            var rule = await _discountsRulesRepo.GetByIdAsync(Id);
+            var rule = await _discountsRulesRepo.GetByIdAsync(Id, cancellationToken);
 
             if (rule is null)
                 throw new NotFoundException("Discount Rule Is Not Found");
 
             _discountsRulesRepo.Delete(rule);
 
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }
 }

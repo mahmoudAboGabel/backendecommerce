@@ -10,6 +10,6 @@
         Task AddProductAsync(Add_UpdateProductDto dto);
         Task UpdateProductAsync(int ProductId, Add_UpdateProductDto dto);
         Task UpdateProductMediaAsync(UpdateProductMediaDto dto);
-        Task Delete(int productId);
+        Task Delete(int productId, CancellationToken cancellationToken = default);
     }
 }

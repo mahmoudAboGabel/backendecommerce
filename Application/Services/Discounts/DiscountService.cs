@@ -26,12 +26,21 @@
             _FileService = fileService;
             _UnitOfWork = unitOfWork;
         }
-        public async Task<List<DiscountDto>> GetAllAsync()
+        public async Task<PagedResult<DiscountDto>> GetAllAsync(
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
+            pageNumber = Pagination.NormalizePageNumber(pageNumber);
+            pageSize = Pagination.NormalizePageSize(pageSize);
+
             var items = await _discountsRepo.GetAllAsync(
+                pageNumber,
+                pageSize,
+                cancellationToken,
                 d => d.DiscountType
             );
-            return items.Select(s => new DiscountDto
+            return items.Map(s => new DiscountDto
             {
                 Id = s.Id,
                 Name = s.Name,
@@ -42,12 +51,23 @@
                 StartDate = s.StartDate,
                 EndDate = s.EndDate,
                 IsActive = s.IsActive,
-            }).ToList();
+            });
         }
-        public async Task<List<DiscountDto>> GetAllACtiveAsync()
+        public async Task<PagedResult<DiscountDto>> GetAllACtiveAsync(
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
-            var items = await _discountsRepo.FindAsync(d => d.IsActive == true,d => d.DiscountType);
-            return items.Select(s => new DiscountDto
+            pageNumber = Pagination.NormalizePageNumber(pageNumber);
+            pageSize = Pagination.NormalizePageSize(pageSize);
+
+            var items = await _discountsRepo.FindAsync(
+                pageNumber,
+                pageSize,
+                d => d.IsActive == true,
+                cancellationToken,
+                d => d.DiscountType);
+            return items.Map(s => new DiscountDto
             {
                 Id = s.Id,
                 Name = s.Name,
@@ -58,14 +78,14 @@
                 StartDate = s.StartDate,
                 EndDate = s.EndDate,
                 IsActive = s.IsActive,
-            }).ToList();
+            });
 
         }
-        public async Task AddDiscount(DiscountDto Dto)
+        public async Task AddDiscount(DiscountDto Dto, CancellationToken cancellationToken = default)
         {
             Models.Discount.Discounts Discounts = new Models.Discount.Discounts();
             // Exist Slug
-            var item = await _discountsRepo.Unique(Dto.Slug);
+            var item = await _discountsRepo.Unique(Dto.Slug, cancellationToken);
             // يتم فحص اذا كان ال slug موجود في اي منتج في الجدول ولا لاء عدا المنتج نفسو
             if (item != null)
                 throw new WrongException($"Slug Is Already Exist , Discount {item.Name}");
@@ -78,14 +98,14 @@
             Discounts.StartDate = Dto.StartDate;
             Discounts.EndDate = Dto.EndDate;
             Discounts.IsActive = Dto.IsActive;
-            await _discountsRepo.AddAsync(Discounts);
-            await _UnitOfWork.SaveChangesAsync();
+            await _discountsRepo.AddAsync(Discounts, cancellationToken);
+            await _UnitOfWork.SaveChangesAsync(cancellationToken);
         }
-        public async Task UpdateAddDiscount(int Id, DiscountUpdateDto Dto)
+        public async Task UpdateAddDiscount(int Id, DiscountUpdateDto Dto, CancellationToken cancellationToken = default)
         {
-            Models.Discount.Discounts Discounts = await _discountsRepo.GetByIdAsync(Id);
+            Models.Discount.Discounts Discounts = await _discountsRepo.GetByIdAsync(Id, cancellationToken);
             // Exist slug
-            var item = await _discountsRepo.Unique(Dto.Slug);
+            var item = await _discountsRepo.Unique(Dto.Slug, cancellationToken);
             // يتم فحص اذا كان ال slug موجود في اي منتج في الجدول ولا لاء عدا المنتج نفسو
             if (item != null)
             {
@@ -106,28 +126,30 @@
             Discounts.EndDate = Dto.EndDate;
             Discounts.IsActive = Dto.IsActive;
             _discountsRepo.Update(Discounts);
-            await _UnitOfWork.SaveChangesAsync();
+            await _UnitOfWork.SaveChangesAsync(cancellationToken);
         }
-        public async Task<AuthResult<Models.Discount.Discounts>> DeleteDiscount(int Id)
+        public async Task<AuthResult<Models.Discount.Discounts>> DeleteDiscount(
+            int Id,
+            CancellationToken cancellationToken = default)
         {
             Models.Discount.Discounts? Discounts = new Models.Discount.Discounts();
-            Discounts = await _discountsRepo.GetByIdAsync(Id);
+            Discounts = await _discountsRepo.GetByIdAsync(Id, cancellationToken);
 
             if (Discounts == null)
                 throw new NotFoundException("This Discount Is Not Found!");
 
             bool Exist = false;
-            Exist = await _ProductsRepository.ExistsAsync(x => x.DiscountId == Discounts.Id);
+            Exist = await _ProductsRepository.ExistsAsync(x => x.DiscountId == Discounts.Id, cancellationToken);
             if (Exist)
             {
                 return AuthResult<Models.Discount.Discounts>.Fail("this discount is connected to product, Remove Product or Remove Discount from Product!");
             }
-            Exist = await _OrdereDetailsRepository.ExistsAsync(x => x.DiscountId == Discounts.Id);
+            Exist = await _OrdereDetailsRepository.ExistsAsync(x => x.DiscountId == Discounts.Id, cancellationToken);
             if (Exist)
             {
                 return AuthResult<Models.Discount.Discounts>.Fail("this discount is connected to Order, Remove Order or Remove Discount from Order!");
             }
-            Exist = await _DiscountRulesRepo.ExistsAsync(x => x.DiscountId == Discounts.Id);
+            Exist = await _DiscountRulesRepo.ExistsAsync(x => x.DiscountId == Discounts.Id, cancellationToken);
             if (Exist)
             {
                 return AuthResult<Models.Discount.Discounts>.Fail("this discount is connected to DiscountRules, Remove Order or Remove Discount from DiscountRules!");
@@ -136,15 +158,21 @@
             {
                 await _FileService.DeleteFile(Discounts.DiscountImage);
                 _discountsRepo.Delete(Discounts);
-                await _UnitOfWork.SaveChangesAsync();
+                await _UnitOfWork.SaveChangesAsync(cancellationToken);
             }
             Discounts = null;
             return AuthResult<Models.Discount.Discounts>.Success(Discounts);
         }
         // Discount Type
-        public async Task<List<DiscountTypeDto>> GetDiscountType()
+        public async Task<List<DiscountTypeDto>> GetDiscountType(CancellationToken cancellationToken = default)
         {
-            var items = await _discountsTypeRepo.FindAsync(s => s.IsActive == true);
+            var items = await Pagination.ReadAllPagesAsync(
+                (page, size, ct) => _discountsTypeRepo.FindAsync(
+                    page,
+                    size,
+                    s => s.IsActive == true,
+                    ct),
+                cancellationToken);
             return items.Select(s => new DiscountTypeDto
             {
                 Id = s.Id,

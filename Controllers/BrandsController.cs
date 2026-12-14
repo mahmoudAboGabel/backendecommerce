@@ -15,9 +15,12 @@
         // Admin Only
         [HttpGet]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
-            var brands = await _brandService.GetAllAsync();
+            var brands = await _brandService.GetAllAsync(pageNumber, pageSize, cancellationToken);
 
             return Ok(brands);
         }
@@ -26,9 +29,12 @@
         // For Customers
         [HttpGet("active")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetActiveAll()
+        public async Task<IActionResult> GetActiveAll(
+            [FromQuery] int pageNumber = 1,
+            [FromQuery] int pageSize = 10,
+            CancellationToken cancellationToken = default)
         {
-            var brands = await _brandService.GetActiveAllAsync();
+            var brands = await _brandService.GetActiveAllAsync(pageNumber, pageSize, cancellationToken);
 
             return Ok(brands);
         }
@@ -36,9 +42,9 @@
         // GET: api/Brands/Details
         [HttpGet("Details")]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> Get(string slug)
+        public async Task<IActionResult> Get(string slug, CancellationToken cancellationToken = default)
         {
-            var brand = await _brandService.GetAsync(slug);
+            var brand = await _brandService.GetAsync(slug, cancellationToken);
 
             return Ok(brand);
         }
@@ -48,9 +54,9 @@
         [HttpPost]
         [Authorize(Roles = "Administrator")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> Add([FromForm] BrandDto dto)
+        public async Task<IActionResult> Add([FromForm] BrandDto dto, CancellationToken cancellationToken = default)
         {
-            await _brandService.AddAsync(dto);
+            await _brandService.AddAsync(dto, cancellationToken);
 
             return Ok(new
             {
@@ -63,9 +69,9 @@
         [HttpPut("{id:int}")]
         [Authorize(Roles = "Administrator")]
         [Consumes("multipart/form-data")]
-        public async Task<IActionResult> Update(int id, [FromForm] BrandDto dto)
+        public async Task<IActionResult> Update(int id, [FromForm] BrandDto dto, CancellationToken cancellationToken = default)
         {
-            await _brandService.UpdateAsync(id, dto);
+            await _brandService.UpdateAsync(id, dto, cancellationToken);
 
             return Ok(new
             {
@@ -74,9 +80,9 @@
         }
         [HttpPut("UpdateState/{id:int}")]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> UpdateState(int id, bool IsActive = true)
+        public async Task<IActionResult> UpdateState(int id, bool IsActive = true, CancellationToken cancellationToken = default)
         {
-            await _brandService.UpdateStateAsync(id, IsActive);
+            await _brandService.UpdateStateAsync(id, IsActive, cancellationToken);
 
             return Ok(new
             {
@@ -87,9 +93,9 @@
         // Admin Only
         [HttpDelete("{id:int}")]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken = default)
         {
-            await _brandService.DeleteAsync(id);
+            await _brandService.DeleteAsync(id, cancellationToken);
 
             return Ok(new
             {

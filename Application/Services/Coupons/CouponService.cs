@@ -83,23 +83,27 @@
             await _unitOfWork.SaveChangesAsync();
         }
 
-        public async Task DeleteCoupon(int Id)
+        public async Task DeleteCoupon(int Id, CancellationToken cancellationToken = default)
         {
-            var coupon = await _CouponRepo.GetByIdAsync(Id);
+            var coupon = await _CouponRepo.GetByIdAsync(Id, cancellationToken);
             // Exist Coupon
             if (coupon == null)
                 throw new NotFoundException("Coupon Is Not Found!");
             // Exist Order coupon
             bool Exist = false;
-            Exist = await _ordereRepository.ExistsAsync(x => x.CodeId == coupon.Id);
+            Exist = await _ordereRepository.ExistsAsync(x => x.CodeId == coupon.Id, cancellationToken);
             if (Exist)
                 throw new WrongException($"This Coupon {coupon.Code} Is Connected To Orders");
 
-            var usercoupon = await _UserCouponsRepository.FindAsync(x => x.CouponId == coupon.Id);
+            var usercoupon = await Pagination.ReadAllPagesAsync(
+                (page, size, ct) => _UserCouponsRepository.FindAsync(
+                    page, size, x => x.CouponId == coupon.Id, ct),
+                cancellationToken);
             _CouponRepo.Delete(coupon);
             // مسح كل الكوبونات المتعلقة بالجدول
-            _UserCouponsRepository.Delete(usercoupon);
-            await _unitOfWork.SaveChangesAsync();
+            if (usercoupon.Count > 0)
+                _UserCouponsRepository.Delete(usercoupon);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
     }
 }
