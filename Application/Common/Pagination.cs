@@ -6,8 +6,7 @@ namespace CommerceShop.Application.Common
         public const int DefaultPageSize = 10;
         public const int MaxPageSize = 500;
 
-        public static int NormalizePageNumber(int pageNumber)
-            => pageNumber < 1 ? DefaultPageNumber : pageNumber;
+        public static int NormalizePageNumber(int pageNumber) => pageNumber < 1 ? DefaultPageNumber : pageNumber;
 
         public static int NormalizePageSize(int pageSize)
         {
