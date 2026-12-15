@@ -16,24 +16,25 @@
                 .FirstOrDefaultAsync(r => r.Id == id);
         }
 
-        public async Task<IEnumerable<Models.Product.ProductReview>> GetProductReviewsAsync(
-            int productId)
+        public async Task<PagedResult<Models.Product.ProductReview>> GetProductReviewsAsync(
+            int productId, 
+            PaginationQuery page)
         {
             return await _context.ProductReviews
                 .Where(r => r.ProductId == productId)
                 .Include(r => r.ApplicationUser)
                 .Include(r => r.Product)
                 .OrderByDescending(r => r.CreatedAt)
-                .ToListAsync();
+                .ToPagedResultAsync(page);
         }
 
-        public async Task<IEnumerable<Models.Product.ProductReview>> GetAllReviewsAsync()
+        public async Task<PagedResult<Models.Product.ProductReview>> GetAllReviewsAsync(PaginationQuery page)
         {
             return await _context.ProductReviews
                 .Include(r => r.ApplicationUser)
                 .Include(r => r.Product)
                 .OrderByDescending(r => r.CreatedAt)
-                .ToListAsync();
+                .ToPagedResultAsync(page);
         }
     }
 }

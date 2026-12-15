@@ -10,24 +10,24 @@
             _unitOfWork = unitOfWork;
         }
         // to just admin
-        public async Task<PagedResult<ColorDto>> GetAllAsync(
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public async Task<List<ColorDto>> GetAllAsync(CancellationToken cancellationToken)
         {
-            pageNumber = Pagination.NormalizePageNumber(pageNumber);
-            pageSize = Pagination.NormalizePageSize(pageSize);
-
-            var colors = await _colorRepository.GetAllAsync(pageNumber, pageSize, cancellationToken);
-            return colors.Map(color => new ColorDto
+            var colors = await _colorRepository.GetAllAsync(cancellationToken);
+            List<ColorDto> ColorDtos = new List<ColorDto>();
+            foreach (var color in colors)
             {
-                Id = color.Id,
-                Name = color.Name,
-            });
+                ColorDto dto = new ColorDto
+                {
+                    Id = color.Id,
+                    Name = color.Name,
+                };
+                ColorDtos.Add(dto);
+            }
+            return ColorDtos;
         }
-        public async Task<ColorDto> GetAsync(int Id, CancellationToken cancellationToken = default)
+        public async Task<ColorDto> GetAsync(int Id)
         {
-            var color = await _colorRepository.GetByIdAsync(Id, cancellationToken);
+            var color = await _colorRepository.GetByIdAsync(Id);
             ColorDto dto = new ColorDto
             {
                 Id = color.Id,
@@ -35,28 +35,27 @@
             };
             return dto;
         }
-        public async Task AddAsync(ColorDto dto, CancellationToken cancellationToken = default)
+        public async Task AddAsync(ColorDto dto)
         {
             Color brand = new Color
             {
                 Name = dto.Name,
             };
-            await _colorRepository.AddAsync(brand, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _colorRepository.AddAsync(brand);
+            await _unitOfWork.SaveChangesAsync();
         }
-        public async Task UpdateAsync(int Id, ColorDto dto, CancellationToken cancellationToken = default)
+        public async Task UpdateAsync(int Id, ColorDto dto)
         {
-            Color color = await _colorRepository.GetByIdAsync(Id, cancellationToken);
+            Color? color = await _colorRepository.GetByIdAsync(Id);
+            if (color == null)
+                throw new NotFoundException("This Color Is Not Found");
             color.Name = dto.Name;
             _colorRepository.Update(color);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync();
         }
-        public async Task DeleteAsync(int Id, CancellationToken cancellationToken = default)
+        public async Task DeleteAsync(int Id,CancellationToken cancellationToken)
         {
-            Color? color = await _colorRepository.GetByExpretionAsync(
-                x => x.Id == Id,
-                cancellationToken,
-                x => x.Products);
+            Color? color = await _colorRepository.GetByExpretionAsync(x => x.Id == Id, cancellationToken,x => x.Products);
             if (color == null)
             {
                 throw new KeyNotFoundException("color not found");
@@ -65,7 +64,7 @@
             if (exist)
                 throw new WrongException($"This Color {color.Name} Is Connected To Products");
             _colorRepository.Delete(color);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync();
         }
     }
 }

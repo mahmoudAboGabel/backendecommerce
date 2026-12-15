@@ -34,13 +34,8 @@
         // Get Product Reviews (Public)
         [AllowAnonymous]
         [HttpGet("Product/{productId:int}")]
-        public async Task<IActionResult> GetProductReviews(int productId)
-        {
-            var reviews =
-                await _productReviewService.GetProductReviewsAsync(productId);
-
-            return Ok(reviews);
-        }
+        public async Task<IActionResult> GetProductReviews(int productId, [FromQuery] PaginationQuery page)
+            => Ok(await _productReviewService.GetProductReviewsAsync(productId, page));
 
         // Update Review
         [Authorize]
@@ -84,13 +79,8 @@
         // Admin: Get All Reviews
         [Authorize(Roles = "Administrator")]
         [HttpGet("Admin/All")]
-        public async Task<IActionResult> GetAllReviewsForAdmin()
-        {
-            var reviews =
-                await _productReviewService.GetAllReviewsForAdminAsync();
-
-            return Ok(reviews);
-        }
+        public async Task<IActionResult> GetAllReviewsForAdmin([FromQuery] PaginationQuery page)
+            => Ok(await _productReviewService.GetAllReviewsForAdminAsync(page));
 
         // Admin: Delete Any Review
         [Authorize(Roles = "Administrator")]

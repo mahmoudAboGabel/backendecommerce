@@ -3,6 +3,6 @@
     public interface IPaymentRepository : IGenaricRepository<Payment>
     {
         Task<decimal> GetTotalPaidForOrderAsync(int orderId);
-        Task<List<PaymentListDto>> GetPaymentAllASync();
+        Task<PagedResult<PaymentListDto>> GetPaymentAllASync(PaginationQuery page);
     }
 }

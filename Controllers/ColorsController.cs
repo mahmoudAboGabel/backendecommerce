@@ -15,21 +15,20 @@
         // GET: api/Colors
         // Admin Only
         [HttpGet]
-        public async Task<IActionResult> GetAll(
-            [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken = default)
         {
-            var colors = await _colorService.GetAllAsync(pageNumber, pageSize, cancellationToken);
+            var colors = await _colorService.GetAllAsync(cancellationToken);
 
             return Ok(colors);
         }
 
         // GET: api/Colors/5
         [HttpGet("{id:int}")]
-        public async Task<IActionResult> Get(int id, CancellationToken cancellationToken = default)
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
+        public async Task<IActionResult> Get(int id)
         {
-            var color = await _colorService.GetAsync(id, cancellationToken);
+            var color = await _colorService.GetAsync(id);
 
             return Ok(color);
         }
@@ -37,9 +36,9 @@
         // POST: api/Colors
         // Admin Only
         [HttpPost]
-        public async Task<IActionResult> Add([FromBody] ColorDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Add([FromBody] ColorDto dto)
         {
-            await _colorService.AddAsync(dto, cancellationToken);
+            await _colorService.AddAsync(dto);
 
             return Ok(new
             {
@@ -50,9 +49,9 @@
         // PUT: api/Colors/5
         // Admin Only
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] ColorDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Update(int id, [FromBody] ColorDto dto)
         {
-            await _colorService.UpdateAsync(id, dto, cancellationToken);
+            await _colorService.UpdateAsync(id, dto);
 
             return Ok(new
             {

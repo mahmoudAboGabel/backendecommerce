@@ -8,10 +8,13 @@
         {
             _context = context;
         }
-        public async Task<List<UserDto>> GetUserAll()
+        public async Task<PagedResult<UserDto>> GetUserAll(
+            PaginationQuery page,
+            CancellationToken cancellationToken = default)
         {
             return await _context.ApplicationUsers
-                .Include(x => x.Orders)
+                .OrderByDescending(u => u.CreatedAt)
+                .ThenBy(u => u.Id)
                 .AsNoTracking()
                 .Select(p => new UserDto
                 {
@@ -37,14 +40,14 @@
                         ordersatus = s.OrderStatus.Name
                     } ?? null).ToList()
                 })
-                .ToListAsync();
+                .ToPagedResultAsync(page);
         }
         public async Task<UserDto> GetUserDetailsAsync(
             string userId,
             CancellationToken cancellationToken = default)
         {
             var userDto = await _context.ApplicationUsers
-                .Where(u => u.Id == userId)
+                .Where(u => u.Id == userId.Trim())
                 .AsNoTracking()
                 .Select(u => new UserDto
                 {
@@ -78,25 +81,9 @@
 
             return userDto ?? throw new NotFoundException("User Not Found");
         }
-        public async Task AddAsync(ApplicationUser User, CancellationToken cancellationToken = default)
-        {
-            await _context.ApplicationUsers.AddAsync(User);
-        }
-        /// <inheritdoc/>
-        public async Task<bool> EmailExistsAsync(
-            string email,
-            CancellationToken cancellationToken = default)
-        {
-            if (string.IsNullOrWhiteSpace(email))
-                return false;
-
-            // Check ALL users regardless of IsActive status
-            // to prevent email reuse with deactivated accounts.
-            return await _context.ApplicationUsers
-                .AnyAsync(u => u.Email == email.ToLower().Trim(), cancellationToken);
-        }
 
         /// <inheritdoc/>
+        /// This method For Just Roles مش لازم نعمل ملف RoleRepo
         public async Task<Role?> GetRoleByNameAsync(
             string roleName,
             CancellationToken cancellationToken = default)
@@ -111,8 +98,8 @@
                     cancellationToken);
         }
         public async Task<Role?> GetRoleByIDAsync(
-            int roleid,
-            CancellationToken cancellationToken = default)
+        int roleid,
+        CancellationToken cancellationToken = default)
         {
             if (roleid == 0)
                 return null;
@@ -124,35 +111,6 @@
                     cancellationToken);
         }
         /// <inheritdoc/>
-        public async Task<ApplicationUser?> GetUserByEmailAsync(
-            string email,
-            CancellationToken cancellationToken = default)
-        {
-            if (string.IsNullOrWhiteSpace(email))
-                return null;
-
-            return await _context.ApplicationUsers
-                .AsNoTracking()
-                .Include(u => u.Role)
-                .FirstOrDefaultAsync(
-                    u => u.Email == email.ToLower().Trim() && u.IsActive,
-                    cancellationToken);
-        }
-
-        public async Task<ApplicationUser?> GetUserByIdAsync(
-            string Id,
-            CancellationToken cancellationToken = default)
-            {
-                if (string.IsNullOrWhiteSpace(Id))
-                    return null;
-
-                return await _context.ApplicationUsers
-                    .AsNoTracking()
-                    .Include(u => u.Role)
-                    .FirstOrDefaultAsync(
-                        u => u.Id == Id.ToLower().Trim(),
-                        cancellationToken);
-            }
         public async Task<string?> GetUserByRefreshTokenAsync(
             string refreshToken,
             CancellationToken cancellationToken = default)
@@ -170,17 +128,6 @@
                     rt.RevokedAt == null)
                 .Select(rt => rt.UserId)
                 .FirstOrDefaultAsync(cancellationToken);
-        }
-
-        /// <inheritdoc/>
-        public async Task<ApplicationUser?> GetUserWithRoleAsync(
-            string userId,
-            CancellationToken cancellationToken = default)
-        {
-            return await _context.ApplicationUsers
-                .AsNoTracking()
-                .Include(u => u.Role)
-                .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         }
 
         /// <inheritdoc/>

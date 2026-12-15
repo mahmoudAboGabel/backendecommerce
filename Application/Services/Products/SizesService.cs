@@ -10,24 +10,24 @@
             _unitOfWork = unitOfWork;
         }
         // to just admin
-        public async Task<PagedResult<SizeDto>> GetAllAsync(
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public async Task<List<SizeDto>> GetAllAsync(CancellationToken cancellation)
         {
-            pageNumber = Pagination.NormalizePageNumber(pageNumber);
-            pageSize = Pagination.NormalizePageSize(pageSize);
-
-            var sizes = await _sizeRepository.GetAllAsync(pageNumber, pageSize, cancellationToken);
-            return sizes.Map(size => new SizeDto
+            var sizes = await _sizeRepository.GetAllAsync(cancellation);
+            List<SizeDto> SizeDtos = new List<SizeDto>();
+            foreach (var size in sizes)
             {
-                Id = size.Id,
-                Name = size.Name,
-            });
+                SizeDto dto = new SizeDto
+                {
+                    Id = size.Id,
+                    Name = size.Name,
+                };
+                SizeDtos.Add(dto);
+            }
+            return SizeDtos;
         }
-        public async Task<SizeDto> GetAsync(int Id, CancellationToken cancellationToken = default)
+        public async Task<SizeDto> GetAsync(int Id)
         {
-            var size = await _sizeRepository.GetByIdAsync(Id, cancellationToken);
+            var size = await _sizeRepository.GetByIdAsync(Id);
             SizeDto dto = new SizeDto
             {
                 Id = size.Id,
@@ -35,28 +35,29 @@
             };
             return dto;
         }
-        public async Task AddAsync(SizeDto dto, CancellationToken cancellationToken = default)
+        public async Task AddAsync(SizeDto dto)
         {
             var Size = new Size
             {
                 Name = dto.Name,
             };
-            await _sizeRepository.AddAsync(Size, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _sizeRepository.AddAsync(Size);
+            await _unitOfWork.SaveChangesAsync();
         }
-        public async Task UpdateAsync(int Id, SizeDto dto, CancellationToken cancellationToken = default)
+        public async Task UpdateAsync(int Id, SizeDto dto)
         {
-            Size Size = await _sizeRepository.GetByIdAsync(Id, cancellationToken);
+            Size? Size = await _sizeRepository.GetByIdAsync(Id);
+            if (Size == null)
+            {
+                throw new KeyNotFoundException("Size not found");
+            }
             Size.Name = dto.Name;
             _sizeRepository.Update(Size);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync();
         }
-        public async Task DeleteAsync(int Id, CancellationToken cancellationToken = default)
+        public async Task DeleteAsync(int Id,CancellationToken cancellation)
         {
-            var Size = await _sizeRepository.GetByExpretionAsync(
-                x => x.Id == Id,
-                cancellationToken,
-                x => x.Products);
+            var Size = await _sizeRepository.GetByExpretionAsync(x => x.Id == Id, cancellation, x => x.Products);
             if (Size == null)
             {
                 throw new KeyNotFoundException("Size not found");
@@ -65,7 +66,7 @@
             if (exist)
                 throw new WrongException($"This Size {Size.Name} Is Connected To Products");
             _sizeRepository.Delete(Size);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync();
         }
     }
 }

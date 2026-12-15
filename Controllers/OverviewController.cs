@@ -12,6 +12,7 @@
         }
         // api/admin/OverView/sales-by-category
         [HttpGet("sales-by-category")]
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
         public async Task<IActionResult> GetSalesByCategory()
         {
             var result = await _viewService.SalesByCate();
@@ -20,6 +21,7 @@
         }
         // api/admin/OverView/Kpis
         [HttpGet("Kpis")]
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
         public async Task<IActionResult> Kpis()
         {
             var result = await _viewService.KPIs();
@@ -28,14 +30,13 @@
         }
         // api/admin/OverView/Recentorders
         [HttpGet("Recentorders")]
-        public async Task<IActionResult> Recentorders()
-        {
-            var result = await _viewService.Recentorders();
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
+        public async Task<IActionResult> Recentorders([FromQuery] PaginationQuery page)
+            => Ok(await _viewService.Recentorders(page));
 
-            return Ok(result);
-        }
         // https://localhost:7227/api/admin/OverView/Bestsellers
         [HttpGet("Bestsellers")]
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
         public async Task<IActionResult> GetTopRatedProductsAsync(decimal minAverageRating = 4, int top = 10)
         {
             var result = await _viewService.GetTopRatedProductsAsync(minAverageRating, top);
@@ -43,6 +44,7 @@
             return Ok(result);
         }
         [HttpGet("GetLowProduct")]
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
         public async Task<IActionResult> GetLowProduct()
         {
             var result = await _viewService.GetLowProduct();
@@ -50,6 +52,7 @@
             return Ok(result);
         }
         [HttpGet("revenue/overview")]
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
         public async Task<IActionResult> GetRevenueOverview(
             [FromQuery] int days = 7, CancellationToken ct = default)
         {

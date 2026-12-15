@@ -71,9 +71,7 @@
 
         [HttpGet("GetPaymentAll")]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> GetPaymentAllASync()
-        {
-            return Ok(await _IPaymentService.GetPaymentAllASync());
-        }
+        public async Task<IActionResult> GetPaymentAllASync([FromQuery] PaginationQuery page)
+            => Ok(await _IPaymentService.GetPaymentAllASync(page));
     }
 }

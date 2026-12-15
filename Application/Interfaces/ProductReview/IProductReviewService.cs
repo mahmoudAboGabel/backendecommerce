@@ -5,7 +5,7 @@
         // Customer
         Task AddReviewAsync(CreateProductReviewDto dto, string userId);
 
-        Task<IEnumerable<ProductReviewDto>> GetProductReviewsAsync(int productId);
+        Task<PagedResult<ProductReviewDto>> GetProductReviewsAsync(int productId, PaginationQuery page);
 
         Task UpdateReviewAsync(
             int reviewId,
@@ -15,7 +15,7 @@
         Task DeleteReviewAsync(int reviewId, string userId);
 
         // Admin
-        Task<IEnumerable<AdminProductReviewDto>> GetAllReviewsForAdminAsync();
+        Task<PagedResult<AdminProductReviewDto>> GetAllReviewsForAdminAsync(PaginationQuery page);
 
         Task DeleteReviewByAdminAsync(int reviewId);
     }

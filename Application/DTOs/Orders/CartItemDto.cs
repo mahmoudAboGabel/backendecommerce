@@ -22,6 +22,7 @@
         public List<string?>? VedioUrl { get; set; }
 
         public int? DiscountId { get; set; }
+        public string? DiscountCode { get; set; }
         // بناء عبى discuount ID يتم تحديد الخصم
         // خصم ثابت
         public decimal DiscountAmount { get; set; } = 0;

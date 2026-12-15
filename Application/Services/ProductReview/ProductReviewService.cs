@@ -31,7 +31,7 @@
                 throw new NotFoundException("Product not found");
 
             // Check User
-            var user = await _UserRepository.GetByIdAsync(userId);
+            var user = await _UserRepository.GetByExpretionAsync(u => u.Id == userId.Trim());
 
             if (user is null)
                 throw new NotFoundException("User not found");
@@ -61,8 +61,7 @@
         }
 
         // 2- Get Product Reviews (Customer)
-        public async Task<IEnumerable<ProductReviewDto>> GetProductReviewsAsync(
-            int productId)
+        public async Task<PagedResult<ProductReviewDto>> GetProductReviewsAsync(int productId, PaginationQuery page)
         {
             var product = await _ProductsRepository.GetByIdAsync(productId);
 
@@ -71,9 +70,9 @@
 
             // return productreview chat gpt using iclude
             var reviews =
-                await _productReviewRepository.GetProductReviewsAsync(productId);
+                await _productReviewRepository.GetProductReviewsAsync(productId,page);
 
-            return reviews.Select(r => new ProductReviewDto
+            return reviews.Map(r => new ProductReviewDto
             {
                 Id = r.Id,
                 Rating = r.Rating,
@@ -130,13 +129,12 @@
         }
 
         // 5- Get All Reviews (Admin)
-        public async Task<IEnumerable<AdminProductReviewDto>>
-            GetAllReviewsForAdminAsync()
+        public async Task<PagedResult<AdminProductReviewDto>> GetAllReviewsForAdminAsync(PaginationQuery page)
         {
             var reviews =
-                await _productReviewRepository.GetAllReviewsAsync();
+                await _productReviewRepository.GetAllReviewsAsync(page);
 
-            return reviews.Select(r => new AdminProductReviewDto
+            return reviews.Map(r => new AdminProductReviewDto
             {
                 Id = r.Id,
                 Rating = r.Rating,

@@ -7,9 +7,11 @@
         {
             _context = context;
         }
-        public async Task<List<CouponDto>> GetCouponsaAllAsync()
+        public async Task<PagedResult<CouponDto>> GetCouponsaAllAsync(PaginationQuery page)
         {
             return await _context.Coupons
+                .OrderByDescending(c => c.CreatedAt)
+                .ThenBy(c => c.Id)
                 .AsNoTracking()
                 .Select(c => new CouponDto
                 {
@@ -37,7 +39,7 @@
                         })
                         .ToList()
                 })
-                .ToListAsync();
+                .ToPagedResultAsync(page);
         }
     }
 }

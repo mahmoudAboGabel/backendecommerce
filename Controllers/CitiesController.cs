@@ -13,6 +13,7 @@
 
         // GET: https://localhost:7227/api/cities
         [HttpGet]
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
         public async Task<ActionResult<IEnumerable<CitieDto>>> GetAll()
         {
             var cities = await _citieService.GetAllCitiesAsync();
@@ -22,6 +23,7 @@
         // GET: api/cities/{id}
         [HttpGet("{id:int}")]
         [Authorize(Roles = "Administrator")]
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
         public async Task<ActionResult<CitieDto>> GetById(int id)
         {
             var city = await _citieService.GetByIdAsync(id);

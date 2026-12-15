@@ -21,6 +21,7 @@ global using Microsoft.AspNetCore.Mvc;
 global using Microsoft.AspNetCore.Authentication.JwtBearer;
 global using Microsoft.AspNetCore.Authorization;
 global using Microsoft.AspNetCore.RateLimiting;
+global using Microsoft.AspNetCore.OutputCaching;
 // my project lib
 global using CommerceShop.Application.DTOs.Useres;
 global using CommerceShop.Application.Interfaces.Products;

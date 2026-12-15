@@ -17,28 +17,21 @@
             _ordereRepository = ordereRepository;
             _unitOfWork = unitOfWork;
         }
-        public async Task<List<CouponDto>> GetCouponsaAllAsync()
+        public async Task<PagedResult<CouponDto>> GetCouponsaAllAsync(PaginationQuery page)
         {
             await CheckCouponsaAllAsync();
-            var data = await _CouponRepo.GetCouponsaAllAsync();
-            return data;
+            return await _CouponRepo.GetCouponsaAllAsync(page);
         }
+        // تحديث حالة ال coupon لو الفترة خلصت او الكمية خلصت
         public async Task CheckCouponsaAllAsync()
         {
-            var data = await _CouponRepo.GetCouponsaAllAsync();
-            foreach (var item in data)
-            {
-                if (item.MaxUsage > 0)
-                {
-                    if (item.MaxUsage <= item.UserUsed)
-                    {
-                        var coupon = await _CouponRepo.GetByIdAsync(item.Id);
-                        coupon.IsActive = false;
-                        _CouponRepo.Update(coupon);
-                        await _unitOfWork.SaveChangesAsync();
-                    }
-                }
-            }
+            var finished = await _CouponRepo.FindAsync(c =>
+                c.IsActive && c.MaxUsage > 0 && c.UserCoupons.Count() >= c.MaxUsage,default);
+
+            foreach (var coupon in finished)
+                coupon.IsActive = false;
+
+            await _unitOfWork.SaveChangesAsync();
         }
         public async Task AddCoupon(CouponDto dto)
         {

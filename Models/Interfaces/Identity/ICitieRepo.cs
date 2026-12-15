@@ -2,6 +2,6 @@
 {
     public interface ICitieRepo : IGenaricRepository<Citie>
     {
-        Task<IEnumerable<CitieDto>> GetAllCitiesAsync();
+        Task<IEnumerable<CitieDto>> GetAllCitiesAsync(CancellationToken cancellation = default);
     }
 }

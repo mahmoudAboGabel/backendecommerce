@@ -15,21 +15,18 @@
         // GET: api/Sizes
         // Admin Only
         [HttpGet]
-        public async Task<IActionResult> GetAll(
-            [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken = default)
         {
-            var sizes = await _sizeService.GetAllAsync(pageNumber, pageSize, cancellationToken);
+            var sizes = await _sizeService.GetAllAsync(cancellationToken);
 
             return Ok(sizes);
         }
 
         // GET: api/Sizes/5
         [HttpGet("{id:int}")]
-        public async Task<IActionResult> Get(int id, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get(int id)
         {
-            var size = await _sizeService.GetAsync(id, cancellationToken);
+            var size = await _sizeService.GetAsync(id);
 
             return Ok(size);
         }
@@ -37,10 +34,9 @@
         // POST: api/Sizes
         // Admin Only
         [HttpPost]
-        public async Task<IActionResult> Add([FromBody] SizeDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Add([FromBody] SizeDto dto)
         {
-            await _sizeService.AddAsync(dto, cancellationToken);
-
+            await _sizeService.AddAsync(dto);
             return Ok(new
             {
                 Message = "Size added successfully"
@@ -50,9 +46,9 @@
         // PUT: api/Sizes/5
         // Admin Only
         [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] SizeDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Update(int id, [FromBody] SizeDto dto)
         {
-            await _sizeService.UpdateAsync(id, dto, cancellationToken);
+            await _sizeService.UpdateAsync(id, dto);
 
             return Ok(new
             {

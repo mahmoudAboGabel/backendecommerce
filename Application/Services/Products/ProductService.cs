@@ -30,28 +30,22 @@
             _UnitOfWork = unitOfWork;
             _fileService = fileService;
         }
-        public async Task<List<ProductDto>> GetProductAll()
-        {
-            var items = await _productsRepository.GetProductsAllAsync();
-            return items;
-        }
-        public async Task<List<ProductDto>> GetActiveProductAll()
-        {
-            var items = await _productsRepository.GetActiveProductsAllAsync();
-            return items;
-        }
-        public async Task<ProductDto?> GetProdcutById(string slug)
+        public Task<PagedResult<ProductDto>> GetProductAll(PaginationQuery page)
+            => _productsRepository.GetProductsAllAsync(page);
+        public Task<PagedResult<ProductDto>> GetActiveProductAll(PaginationQuery page)
+            => _productsRepository.GetActiveProductsAllAsync(page);
+        public async Task<ProductDto?> GetProdcutById(int Id, CancellationToken cancellation = default)
         {
             // 1-Get product
-            ProductDto? dto = await _productsRepository.GetProdcutById(slug);
+            ProductDto? dto = await _productsRepository.GetProdcutById(Id, cancellation);
             if (dto == null)
                 throw new NotFoundException("Prodcut Not Found");
             return dto;
         }
-        public async Task<ProductDto?> GetProdcutforUserById(string slug)
+        public async Task<ProductDto?> GetProdcutforUserBySlug(string slug, CancellationToken cancellation = default)
         {
             // 1-Get product
-            ProductDto? dto = await _productsRepository.GetProdcutforUserById(slug);
+            ProductDto? dto = await _productsRepository.GetProdcutforUserById(slug, cancellation);
             if (dto == null)
                 throw new NotFoundException("Prodcut Not Found");
             return dto;
@@ -61,7 +55,11 @@
         public async Task StateProduct(int productId,bool Active)
         {
             // 1-Get product
-            Product item = await _productsRepository.GetByIdAsync(productId);
+            Product? item = await _productsRepository.GetByIdAsync(productId);
+            if(item == null)
+            {
+                throw new NotFoundException("Prodcut Not Found");
+            }
             item.IsActive = Active;
             _productsRepository.Update(item);
             await _UnitOfWork.SaveChangesAsync();
@@ -138,10 +136,13 @@
 
             await _UnitOfWork.SaveChangesAsync();
         }
-        public async Task UpdateProductAsync(int ProductId, Add_UpdateProductDto dto)
+        public async Task UpdateProductAsync(
+            int ProductId, 
+            Add_UpdateProductDto dto,
+            CancellationToken cancellation = default)
         {
             // 1. Get Product with Images and Videos
-            var product = await _productsRepository.ProductwithImagesandVideos(ProductId);
+            var product = await _productsRepository.ProductwithImagesandVideos(ProductId, cancellation);
 
             if (product == null)
                 throw new NotFoundException("Product not found.");
@@ -168,12 +169,12 @@
             product.CategoryId = dto.CategoryId;
 
             _productsRepository.Update(product);
-            await _UnitOfWork.SaveChangesAsync();
+            await _UnitOfWork.SaveChangesAsync(cancellation);
         }
-        public async Task UpdateProductMediaAsync(UpdateProductMediaDto dto)
+        public async Task UpdateProductMediaAsync(UpdateProductMediaDto dto, CancellationToken cancellation = default)
         {
             // 1. Get Product with Images and Videos
-            var product = await _productsRepository.ProductwithImagesandVideos(dto.ProductId);
+            var product = await _productsRepository.ProductwithImagesandVideos(dto.ProductId, cancellation);
             if (product == null)
                 throw new NotFoundException("Product not found.");
 
@@ -298,7 +299,7 @@
         public async Task Delete(int productId, CancellationToken cancellationToken = default)
         {
             // 1. Get Product
-            Product product =
+            Product? product =
                 await _productsRepository.GetByIdAsync(productId, cancellationToken);
 
             if (product == null)

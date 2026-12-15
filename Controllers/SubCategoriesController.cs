@@ -15,12 +15,9 @@
         // Admin Only
         [HttpGet]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> GetAll(
-            [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken = default)
         {
-            var subCategories = await _subCategoryService.GetAllAsync(pageNumber, pageSize, cancellationToken);
+            var subCategories = await _subCategoryService.GetAllAsync(cancellationToken);
 
             return Ok(subCategories);
         }
@@ -29,12 +26,9 @@
         // For Customers
         [HttpGet("active")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetAllForUser(
-            [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public async Task<IActionResult> GetAllForUser(CancellationToken cancellationToken = default)
         {
-            var subCategories = await _subCategoryService.GetAllForUserAsync(pageNumber, pageSize, cancellationToken);
+            var subCategories = await _subCategoryService.GetAllForUserAsync(cancellationToken);
 
             return Ok(subCategories);
         }
@@ -42,9 +36,9 @@
         // GET: api/SubCategories/Details
         [HttpGet("Details")]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> Get(string slug, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Get(string slug)
         {
-            var subCategory = await _subCategoryService.GetAsync(slug, cancellationToken);
+            var subCategory = await _subCategoryService.GetAsync(slug);
 
             return Ok(subCategory);
         }

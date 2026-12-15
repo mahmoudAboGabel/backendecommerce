@@ -147,16 +147,20 @@
             if (!payment.Status)
                 throw new Exception("Cannot refund a failed payment");
 
-            payment.Status = false;
-            _paymentRepository.Update(payment);
-
-            var totalPaid = await _paymentRepository.GetTotalPaidForOrderAsync(payment.OrderId);
-            var order = await _orderRepository.GetByIdAsync(payment.OrderId);
-            if (order != null && totalPaid < order.TotalAmount)
+            await _unitOfWork.ExecuteInTransactionAsync(async () =>
             {
-                order.OrderStatusId = 1; // Pending
-                _orderRepository.Update(order);
-            }
+                payment.Status = false;
+                _paymentRepository.Update(payment);
+                await _unitOfWork.SaveChangesAsync();   // احفظ الأول
+
+                var totalPaid = await _paymentRepository.GetTotalPaidForOrderAsync(payment.OrderId);
+                var order = await _orderRepository.GetByIdAsync(payment.OrderId);
+                if (order != null && totalPaid < order.TotalAmount)
+                {
+                    order.OrderStatusId = 1;
+                    await _unitOfWork.SaveChangesAsync();
+                }
+            });
 
             await _unitOfWork.SaveChangesAsync();
         }
@@ -208,9 +212,7 @@
             }
             catch { await _unitOfWork.RollbackAsync(); throw; }
         }
-        public async Task<List<PaymentListDto>> GetPaymentAllASync()
-        {
-            return await _paymentRepository.GetPaymentAllASync();
-        }
+        public Task<PagedResult<PaymentListDto>> GetPaymentAllASync(PaginationQuery page)
+            => _paymentRepository.GetPaymentAllASync(page);
     }
 }

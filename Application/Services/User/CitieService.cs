@@ -70,29 +70,19 @@
             if (city is null)
                 return false;
 
-            var citys = await _userRepository.ExistsAsync(u => u.CityId == city.Id, cancellationToken);
-
-            if (citys)
+            await _UnitOfWork.ExecuteInTransactionAsync(async () =>
             {
-                if(Exist)
-                {
-                    var useres = await Pagination.ReadAllPagesAsync(
-                        (page, size, ct) => _userRepository.FindAsync(
-                            page, size, u => u.CityId == city.Id, ct),
-                        cancellationToken);
-                    foreach(var user in useres)
-                    {
-                        await _UseresService.Delete(user.Id, cancellationToken);
-                    }
-                }
-                else
-                {
-                    throw new WrongException($"This City {city.Name} Connected To This Useres");
-                }
-            }
+                var useres = await _userRepository.FindAsync(u => u.CityId == city.Id, cancellationToken);
 
-            _citieRepo.Delete(city);
-            await _UnitOfWork.SaveChangesAsync(cancellationToken);
+                if (useres.Count > 0 && !Exist)
+                    throw new WrongException($"This City {city.Name} Connected To This Useres");
+
+                foreach (var user in useres)
+                    await _UseresService.Delete(user.Id);
+
+                _citieRepo.Delete(city);
+                await _UnitOfWork.SaveChangesAsync();
+            });
             return true;
         }
     }

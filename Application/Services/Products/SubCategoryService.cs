@@ -20,16 +20,11 @@
             _unitOfWork = unitOfWork;
         }
         // to just admin
-        public async Task<PagedResult<SubCategoryDto>> GetAllAsync(
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        // to just admin
+        public async Task<List<SubCategoryDto>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            pageNumber = Pagination.NormalizePageNumber(pageNumber);
-            pageSize = Pagination.NormalizePageSize(pageSize);
-
-            var cates = await _SubCategoryRepository.GetAllAsync(pageNumber, pageSize, cancellationToken);
-            return cates.Map(cate => new SubCategoryDto
+            var cates = await _SubCategoryRepository.GetAllAsync(cancellationToken);
+            return cates.Select(cate => new SubCategoryDto
             {
                 Id = cate.Id,
                 Name = cate.Name,
@@ -37,22 +32,12 @@
                 Description = cate.Description,
                 IsActive = cate.IsActive,
                 CategoryId = cate.CategoryId
-            });
+            }).ToList();
         }
-        public async Task<PagedResult<SubCategoryDto>> GetAllForUserAsync(
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public async Task<List<SubCategoryDto>> GetAllForUserAsync(CancellationToken cancellation = default)
         {
-            pageNumber = Pagination.NormalizePageNumber(pageNumber);
-            pageSize = Pagination.NormalizePageSize(pageSize);
-
-            var SubCats = await _SubCategoryRepository.FindAsync(
-                pageNumber,
-                pageSize,
-                sub => sub.IsActive == true,
-                cancellationToken);
-            return SubCats.Map(cate => new SubCategoryDto
+            var SubCats = await _SubCategoryRepository.FindAsync(sub => sub.IsActive == true, cancellation);
+            return SubCats.Select(cate => new SubCategoryDto
             {
                 Id = cate.Id,
                 Name = cate.Name,
@@ -60,11 +45,13 @@
                 Description = cate.Description,
                 IsActive = cate.IsActive,
                 CategoryId = cate.CategoryId
-            });
+            }).ToList();
         }
-        public async Task<SubCategoryDto> GetAsync(string slug, CancellationToken cancellationToken = default)
+        public async Task<SubCategoryDto> GetAsync(string slug)
         {
-            var cate = await _SubCategoryRepository.GetByIdAsync(slug, cancellationToken);
+            SubCategory? cate = await _SubCategoryRepository.GetBySlugAsync(slug);
+            if (cate == null)
+                throw new NotFoundException("This Brand Is Not Found");
             SubCategoryDto dto = new SubCategoryDto
             {
                 Id = cate.Id,
@@ -108,7 +95,9 @@
                 if (item.Id != Id)
                     throw new WrongException($"Slug Is Already Exist , SubCategory {item.Name}");
             }
-            SubCategory subCategory = await _SubCategoryRepository.GetByIdAsync(Id, cancellationToken);
+            SubCategory? subCategory = await _SubCategoryRepository.GetByIdAsync(Id, cancellationToken);
+            if (subCategory == null)
+                throw new NotFoundException("This Brand Is Not Found");
             subCategory.Name = dto.Name;
             subCategory.Description = dto.Description;
             subCategory.Slug = dto.slug;
@@ -122,19 +111,13 @@
         {
             // 1. Get SubCategory
             var subCategory =
-                await _SubCategoryRepository.GetByIdAsync(Id, cancellationToken);
+                await _SubCategoryRepository.GetByIdAsync(Id);
 
             if (subCategory == null)
                 throw new NotFoundException("SubCategory not found");
 
             // 2. Get Connected Products
-            var products = await Pagination.ReadAllPagesAsync(
-                (page, size, ct) => _ProductsRepository.FindAsync(
-                    page,
-                    size,
-                    p => p.SubCategoryId == subCategory.Id,
-                    ct),
-                cancellationToken);
+            var products = await _ProductsRepository.FindAsync(p => p.SubCategoryId == subCategory.Id, cancellationToken);
 
             // 3. Check Products
             if (products.Any() && !Exist)
@@ -143,21 +126,17 @@
                     $"This {subCategory.Name} is connected to products. " +
                     "Delete them first or break the connection!");
             }
-
-            // 4. Delete Products if allowed
-            if (Exist)
+            await _unitOfWork.ExecuteInTransactionAsync(async () =>
             {
-                foreach (var product in products)
-                {
-                    await _ProductService.Delete(product.Id, cancellationToken);
-                }
-            }
-
-            // 5. Delete SubCategory
-            _SubCategoryRepository.Delete(subCategory);
-
-            // 6. Save Changes
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+                // 4. Delete Products if allowed
+                if (Exist)
+                    foreach (var product in products)
+                        await _ProductService.Delete(product.Id);
+                // 5. Delete SubCategory
+                _SubCategoryRepository.Delete(subCategory);
+                // 6. Save Changes
+                await _unitOfWork.SaveChangesAsync();
+            });
         }
     }
 }

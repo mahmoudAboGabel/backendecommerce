@@ -73,7 +73,36 @@
             modelBuilder.Entity<SubCategory>()
                 .HasIndex(p => p.Slug)
                 .IsUnique();
-
+            modelBuilder.Entity<DiscountType>()
+                .Property(x => x.Code)
+                .IsRequired()
+                .HasDefaultValue("test");
+            //modelBuilder.Entity<DiscountType>().HasData(
+            //    new DiscountType
+            //    {
+            //        Name = "خصم بنسبة مئوية (Percentage Discount)",
+            //        Code = "PERCENTAGE",
+            //        IsActive = true
+            //    },
+            //    new DiscountType
+            //    {
+            //        Name = "خصم بقيمة ثابتة (Fixed Amount Discount)",
+            //        Code = "FIXED_AMOUNT",
+            //        IsActive = true
+            //    },
+            //    new DiscountType
+            //    {
+            //        Name = "اشتري واحد واحصل على الآخر (Buy One Get One)",
+            //        Code = "BOGO",
+            //        IsActive = true
+            //    },
+            //    new DiscountType
+            //    {
+            //        Name = "خصم الكمية (Bulk / Quantity Discount)",
+            //        Code = "BULK",
+            //        IsActive = true
+            //    }
+            //);
         }
     }
 }

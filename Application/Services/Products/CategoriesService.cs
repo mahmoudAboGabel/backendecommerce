@@ -23,49 +23,35 @@
             _unitOfWork = unitOfWork;
         }
         // to just admin
-        public async Task<PagedResult<CategoryDto>> GetAllAsync(
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public async Task<List<CategoryDto>> GetAllAsync(CancellationToken cancellationToken)
         {
-            pageNumber = Pagination.NormalizePageNumber(pageNumber);
-            pageSize = Pagination.NormalizePageSize(pageSize);
-
-            var cates = await _CategoryRepository.GetAllAsync(pageNumber, pageSize, cancellationToken);
-            return cates.Map(x => new CategoryDto {
+            var cates = await _CategoryRepository.GetAllAsync(cancellationToken);
+            return cates.Select(x => new CategoryDto
+            {
                 Id = x.Id,
                 Name = x.Name,
                 Description = x.Description,
                 slug = x.Slug,
                 IsActive = x.IsActive
-            });
+            }).ToList();
         }
-        public async Task<PagedResult<CategoryDto>> GetAllForUserAsync(
-            int pageNumber = 1,
-            int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        public async Task<List<CategoryDto>> GetAllForUserAsync(CancellationToken cancellationToken)
         {
-            pageNumber = Pagination.NormalizePageNumber(pageNumber);
-            pageSize = Pagination.NormalizePageSize(pageSize);
+            var cates = await _CategoryRepository.FindAsync(c => c.IsActive == true, cancellationToken);
 
-            var cates = await _CategoryRepository.FindAsync(
-                pageNumber,
-                pageSize,
-                c => c.IsActive == true,
-                cancellationToken);
-
-            return cates.Map(x => new CategoryDto {
+            return cates.Select(x => new CategoryDto
+            {
                 Id = x.Id,
                 Name = x.Name,
                 Description = x.Description,
                 slug = x.Slug,
                 IsActive = x.IsActive
-            });
+            }).ToList();
 
         }
-        public async Task<CategoryDto> GetAsync(string slug, CancellationToken cancellationToken = default)
+        public async Task<CategoryDto> GetAsync(string slug)
         {
-            var cate = await _CategoryRepository.GetByIdAsync(slug, cancellationToken);
+            var cate = await _CategoryRepository.GetBySlugAsync(slug);
 
             if (cate == null)
                 throw new NotFoundException("Category not found");
@@ -78,7 +64,7 @@
                 IsActive = cate.IsActive
             };
         }
-        public async Task AddAsync(CategoryDto dto, CancellationToken cancellationToken = default)
+        public async Task AddAsync(CategoryDto dto)
         {
             Category Category = new Category
             {
@@ -88,20 +74,20 @@
                 IsActive = dto.IsActive
             };
             // التأكد ان ال slug مش متكرر
-            var item = await _CategoryRepository.Unique(dto.slug, cancellationToken);
+            var item = await _CategoryRepository.Unique(dto.slug);
             if (item != null)
                 throw new WrongException($"Slug Is Already Exist , Category {item.Name}");
-            await _CategoryRepository.AddAsync(Category, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _CategoryRepository.AddAsync(Category);
+            await _unitOfWork.SaveChangesAsync();
         }
-        public async Task UpdateAsync(int Id, CategoryDto dto, CancellationToken cancellationToken = default)
+        public async Task UpdateAsync(int Id, CategoryDto dto)
         {
-            var category = await _CategoryRepository.GetByIdAsync(Id, cancellationToken);
+            var category = await _CategoryRepository.GetByIdAsync(Id);
 
             if (category == null)
                 throw new KeyNotFoundException("Category not found");
             // Exist slug
-            var item = await _CategoryRepository.Unique(dto.slug, cancellationToken);
+            var item = await _CategoryRepository.Unique(dto.slug);
             // يتم فحص اذا كان ال slug موجود في اي منتج في الجدول ولا لاء عدا المنتج نفسو
             if (item != null)
             {
@@ -114,7 +100,7 @@
 
             _CategoryRepository.Update(category);
 
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync();
         }
 
         public async Task DeleteAsync(
@@ -122,15 +108,14 @@
             bool ExistProduct = false,
             bool ExistSubCategory = false,
             bool ExistdeleteSubcat = false,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellation = default)
         {
-            await _unitOfWork.BeginTransactionAsync(cancellationToken);
+            await _unitOfWork.BeginTransactionAsync();
 
             try
             {
                 // 1. Get Category
-                Category category =
-                    await _CategoryRepository.GetByIdAsync(Id, cancellationToken);
+                Category? category = await _CategoryRepository.GetByIdAsync(Id);
 
                 if (category == null)
                     throw new KeyNotFoundException("Category not found");
@@ -138,29 +123,19 @@
                 // 2. Handle Products
                 if (!ExistProduct)
                 {
-                    var existProduct =
-                        await _ProductsRepository.GetByExpretionAsync(
-                            p => p.CategoryId == category.Id,
-                            cancellationToken);
+                    var existProduct = await _ProductsRepository.GetByExpretionAsync(p => p.CategoryId == category.Id);
 
                     if (existProduct != null)
-                        throw new WrongException(
-                            $"Category {category.Name} is connected to {existProduct.Name}");
+                        throw new WrongException($"Category {category.Name} is connected to {existProduct.Name}");
                 }
                 else
                 {
                     var products =
-                        await Pagination.ReadAllPagesAsync(
-                            (page, size, ct) => _ProductsRepository.FindAsync(
-                                page,
-                                size,
-                                p => p.CategoryId == category.Id,
-                                ct),
-                            cancellationToken);
+                        await _ProductsRepository.FindAsync(p => p.CategoryId == category.Id, cancellation);
 
                     foreach (var product in products)
                     {
-                        await _ProductService.Delete(product.Id, cancellationToken);
+                        await _ProductService.Delete(product.Id);
                     }
                 }
 
@@ -168,31 +143,19 @@
                 if (!ExistSubCategory)
                 {
                     var existSub =
-                        await _SubCategoryRepository.GetByExpretionAsync(
-                            p => p.CategoryId == category.Id,
-                            cancellationToken);
+                        await _SubCategoryRepository.GetByExpretionAsync(p => p.CategoryId == category.Id);
 
                     if (existSub != null)
-                        throw new WrongException(
-                            $"Category {category.Name} is connected to {existSub.Name}");
+                        throw new WrongException($"Category {category.Name} is connected to {existSub.Name}");
                 }
                 else
                 {
                     var subCategories =
-                        await Pagination.ReadAllPagesAsync(
-                            (page, size, ct) => _SubCategoryRepository.FindAsync(
-                                page,
-                                size,
-                                p => p.CategoryId == category.Id,
-                                ct),
-                            cancellationToken);
+                        await _SubCategoryRepository.FindAsync(p => p.CategoryId == category.Id, cancellation);
 
                     foreach (var subCategory in subCategories)
                     {
-                        await _subCategoryService.DeleteAsync(
-                            subCategory.Id,
-                            ExistdeleteSubcat,
-                            cancellationToken);
+                        await _subCategoryService.DeleteAsync(subCategory.Id,ExistdeleteSubcat);
                     }
                 }
 
@@ -200,15 +163,15 @@
                 _CategoryRepository.Delete(category);
 
                 // 5. Save Changes
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellation);
 
                 // 6. Commit Transaction
-                await _unitOfWork.CommitTransactionAsync(cancellationToken);
+                await _unitOfWork.CommitTransactionAsync();
             }
             catch
             {
                 // 7. Rollback if anything fails
-                await _unitOfWork.RollbackAsync(cancellationToken);
+                await _unitOfWork.RollbackAsync();
 
                 throw;
             }

@@ -10,6 +10,7 @@
         private readonly ICouponRepo _CouponRepo;
         private readonly IUserCouponsRepository _UserCouponsRepository;
         private readonly IOrdereRepository _OrdereRepository;
+        private readonly IOrderStatsRepository _OrderStatsRepository;
         private readonly IOrdereDetailsRepository _OrdereDetailsRepository;
         private readonly IorderstatushistoryRepository _orderstatushistoryRepository;
         private readonly IPaymentMethodRepository _PaymentMethodRepository;
@@ -24,6 +25,7 @@
             ICouponRepo couponRepo,
             IUserCouponsRepository userCouponsRepository,
             IOrdereRepository ordereRepository,
+            IOrderStatsRepository orderStatsRepository,
             IOrdereDetailsRepository ordereDetailsRepository,
             IorderstatushistoryRepository orderstatushistoryRepository,
             IPaymentMethodRepository paymentMethodRepository,
@@ -38,27 +40,22 @@
             _CouponRepo = couponRepo;
             _UserCouponsRepository = userCouponsRepository;
             _OrdereRepository = ordereRepository;
+            _OrderStatsRepository = orderStatsRepository;
             _OrdereDetailsRepository = ordereDetailsRepository;
             _orderstatushistoryRepository = orderstatushistoryRepository;
             _PaymentMethodRepository = paymentMethodRepository;
 
             _UnitOfWork = unitOfWork;
         }
-        public async Task<Order?> GetOrderDetailsByIDAsync(int id)
-        {
-            return await _OrdereRepository.GetOrderDetailsByIDAsync(id);
-        }
-        public async Task UpdateAsync(Order order)
-        {
-            _OrdereRepository.Update(order);
-            await _UnitOfWork.SaveChangesAsync();
-        }
-        public async Task<CartItemDto> GetProductFree(int productId,int giftQuantity)
+        public async Task<CartItemDto> GetProductFree(
+            int productId,
+            int giftQuantity,
+            CancellationToken cancellation = default)
         {
             // intilize CartItemDto
             CartItemDto cartItem = new CartItemDto();
             // 1- chek product
-            var product = await _productsRepository.GetProdcutById(productId);
+            var product = await _productsRepository.GetProdcutById(productId, cancellation);
             if (product == null)
                 throw new NotFoundException("Product Not Found");
             cartItem.ProductId = product.Id;
@@ -79,12 +76,14 @@
             return cartItem;
         }
         // Add Products and get Details
-        public async Task<CartItemDto> CheckProduct(ShoppingCartDto dto)
+        private async Task<CartItemDto> CheckProduct(
+            ShoppingCartDto dto,
+            CancellationToken cancellation = default)
         {
             // intilize CartItemDto
             CartItemDto cartItem = new CartItemDto();
             // 1- chek product
-            var product = await _productsRepository.GetProdcutById(dto.ProductID);
+            var product = await _productsRepository.GetProdcutById(dto.ProductID, cancellation);
             if (product == null)
             {
                 throw new NotFoundException("Product Was Not Found");
@@ -112,7 +111,8 @@
                 throw new InvalidquantityProduct("Invalid quantity Product!");
             }
             // 3- Get Discount Data for product if there any discount
-            var discount = await _discountRepository.GetByExpretionAsync(d => d.Id == product.DiscountId);
+            var discount = await _discountRepository.
+                GetByExpretionAsync(d => d.Id == product.DiscountId, cancellation, d=>d.DiscountType);
             // validate discont
             if (discount != null)
             {
@@ -124,9 +124,11 @@
                     {
                         if (DateTime.Now >= discount.StartDate && DateTime.Now <= discount.EndDate)
                         {
-                            var discountRules = await _discountrulesRepository.GetByExpretionAsync(d => d.DiscountId == product.DiscountId);
-                            cartItem.DiscountId = discount.Id;
-                            if (discount.DiscountTypeId == 11)
+                            var discountRules = await _discountrulesRepository.
+                                GetByExpretionAsync(d => d.DiscountId == product.DiscountId);
+                            cartItem.DiscountCode = discount.DiscountType.Code;
+                            cartItem.DiscountId = discount.DiscountTypeId;
+                            if (cartItem.DiscountCode == "PERCENTAGE") 
                             {
                                 // خصم بنسبة مئوية (Percentage Discount)
                                 cartItem.DiscountAmount = product.Price * (discountRules.DiscountValue / 100);
@@ -134,7 +136,7 @@
                                     throw new NotFoundException($"Error Value {discountRules.DiscountValue}");
                                 cartItem.SubTotal = (product.Price - cartItem.DiscountAmount) * cartItem.Quantity;
                             }
-                            else if (discount.DiscountTypeId == 12)
+                            else if (cartItem.DiscountCode == "FIXED_AMOUNT")
                             {
                                 //خصم بقيمة ثابتة (Fixed Amount Discount)
                                 cartItem.DiscountAmount = discountRules.DiscountValue;
@@ -142,7 +144,7 @@
                                     throw new NotFoundException($"Error Value {discountRules.DiscountValue}");
                                 cartItem.SubTotal = (product.Price - cartItem.DiscountAmount) * cartItem.Quantity;
                             }
-                            else if (discount.DiscountTypeId == 14)
+                            else if (cartItem.DiscountCode == "BOGO")
                             {
                                 //اشتري واحد واحصل على الآخر (Buy One Get One)
                                 if (discountRules.BuyProductId == cartItem.ProductId && discountRules.BuyQuantity == cartItem.Quantity)
@@ -153,7 +155,7 @@
                                 }
                                 cartItem.SubTotal = product.Price * cartItem.Quantity;
                             }
-                            else if (discount.DiscountTypeId == 15)
+                            else if (cartItem.DiscountCode == "BULK")
                             {
                                 //خصم الكمية (Bulk / Quantity Discount)
                                 if (discountRules.BuyProductId == cartItem.ProductId && discountRules.BuyQuantity == cartItem.Quantity)
@@ -171,7 +173,7 @@
                         }
                         else
                         {
-                            cartItem.DiscountId = 0;
+                            cartItem.DiscountCode = null;
                             cartItem.DiscountAmount = 0;
                             cartItem.GiftProductId = 0;
                             cartItem.GiftQuantity = 0;
@@ -223,6 +225,7 @@
 
             if (user == null)
                 throw new UserNotFoundException("User Is Not Found!");
+
             // 2-Get Shipping
             var city = await _CitieRepo.GetByIdAsync(user.CityId);
             Coupon? coupon;
@@ -261,15 +264,15 @@
         public async Task<AuthResult<ConfirmOrderDto>> ConfirmCheckOut(CheckOutDto dto)
         {
             // 1- fit items product
-            List<CartItemDto> items = new List<CartItemDto>();
-            foreach (var item in dto.shoppingCartDto)
-            {
-                items.Add(await CheckProduct(item));
-            }
+            //List<CartItemDto> items = new List<CartItemDto>();
+            //foreach (var item in dto.shoppingCartDto)
+            //{
+            //    items.Add(await CheckProduct(item));
+            //}
 
             // 2- fit main data
             CartDto cartDto = await CheckOut(dto);
-            cartDto.Items.AddRange(items);
+            //cartDto.Items.AddRange(items);
             // 3- Get coupon data if there
             Coupon? coupon = null;
             if (cartDto.CouponCode != null)
@@ -287,13 +290,13 @@
             order.ApplicationUserID = cartDto.ApplicationUserID;
             order.CodeId = coupon?.Id ?? null;
             order.PaymentMethodId = cartDto.PaymentMethod;
-            //cartDto.PaymentMethod == 5 = cod
+            await _UnitOfWork.BeginTransactionAsync();
             await _OrdereRepository.AddAsync(order);
             await _UnitOfWork.SaveChangesAsync();
 
             // 4- craete order details
             List<OrderItem> orderitems = new List<OrderItem>();
-            foreach(var item in items)
+            foreach(var item in cartDto.Items)
             {
                 OrderItem orderitem = new OrderItem();
 
@@ -343,7 +346,8 @@
             confirmOrderDto.OrderNumber = order.OrderNumber;
             confirmOrderDto.Amount = order.SubTotal;
             confirmOrderDto.PaymentMethod = payment.Name;
-            confirmOrderDto.OrderStatus = await _OrdereRepository.GetOrderStatus(order.OrderStatusId);
+            confirmOrderDto.OrderStatus = await _OrderStatsRepository.GetOrderStatus(order.OrderStatusId);
+            await _UnitOfWork.CommitTransactionAsync();
             return AuthResult<ConfirmOrderDto>.Success(confirmOrderDto);
         }
     }

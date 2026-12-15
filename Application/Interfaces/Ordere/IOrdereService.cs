@@ -2,11 +2,10 @@
 {
     public interface IOrdereService
     {
-        Task<Order?> GetOrderDetailsByIDAsync(int id);
-        Task UpdateAsync(Order order);
-        // Add Products and get Details
-        Task<CartItemDto> CheckProduct(ShoppingCartDto dto);
-        Task<CartItemDto> GetProductFree(int productId, int giftQuantity);
+        Task<CartItemDto> GetProductFree(
+            int productId,
+            int giftQuantity,
+            CancellationToken cancellation = default);
         // عرض تفاصيل كل منتج بالكمية العميل عايزها و الصور من غير ما العميل يعمل تسجيل دخول
         Task<List<CartItemDto>> CartOrder(List<ShoppingCartDto> dto);
 

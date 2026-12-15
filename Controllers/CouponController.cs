@@ -11,10 +11,8 @@
             _couponService = couponService;
         }
         [HttpGet]
-        public async Task<IActionResult> GetCouponsaAllAsync()
-        {
-            return Ok(await _couponService.GetCouponsaAllAsync());
-        }
+        public async Task<IActionResult> GetCouponsaAllAsync([FromQuery] PaginationQuery page)
+            => Ok(await _couponService.GetCouponsaAllAsync(page));
 
         [HttpPost]
         public async Task<IActionResult> AddCouponAsync(CouponDto dto)

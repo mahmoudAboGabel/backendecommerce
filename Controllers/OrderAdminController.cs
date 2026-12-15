@@ -12,10 +12,8 @@
             _orderDachboardService = orderDachboardService;
         }
         [HttpGet]
-        public async Task<IActionResult> OrderOverview()
-        {
-            return Ok(await _orderDachboardService.GetOrderOverview());
-        }
+        public async Task<IActionResult> OrderOverview([FromQuery] PaginationQuery page)
+            => Ok(await _orderDachboardService.GetOrderOverview(page));
         [HttpGet("OrderStuts")]
         public async Task<IActionResult> GetOrderStutsAsync()
         {

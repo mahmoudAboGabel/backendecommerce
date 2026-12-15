@@ -74,6 +74,12 @@ namespace CommerceShop.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("nvarchar(max)")
+                        .HasDefaultValue("test");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 

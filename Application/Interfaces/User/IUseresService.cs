@@ -2,7 +2,7 @@
 {
     public interface IUseresService
     {
-        Task<List<UserDto>> GetUserAll();
+        Task<PagedResult<UserDto>> GetUserAll(PaginationQuery page);
         Task<UserDto> GetUserDetail(string userId);
         Task StateUser(string USerId, bool Active);
         // soon

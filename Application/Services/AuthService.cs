@@ -51,8 +51,8 @@
             }
 
             // 2. Email uniqueness check
-            bool emailTaken = await _userRepo.EmailExistsAsync(
-                request.Email,
+            bool emailTaken = await _userRepo.ExistsAsync(
+                u => u.Email == request.Email,
                 cancellationToken);
 
             if (emailTaken)
@@ -249,8 +249,8 @@
             // =========================================================
 
             bool emailTaken =
-                await _userRepo.EmailExistsAsync(
-                    pending.Email,
+                await _userRepo.ExistsAsync(
+                    u => u.Email == pending.Email,
                     cancellationToken);
 
             if (emailTaken)
@@ -320,7 +320,7 @@
             // =========================================================
             // 9. Save ApplicationUser
             // =========================================================
-
+            await _UnitOfWork.BeginTransactionAsync();
             await _userRepo.AddAsync(
                 user,
                 cancellationToken);
@@ -384,11 +384,12 @@
             // =========================================================
 
             await _UnitOfWork.SaveChangesAsync();
-
+            await _UnitOfWork.CommitTransactionAsync();
             // get user
-            var userdata = await _userRepo.GetUserByIdAsync(
-                user.Id,
-                cancellationToken);
+            //var userdata = await _userRepo.GetByExpretionAsync(
+            //    u => u.Id == user.Id.Trim(),
+            //    cancellationToken,
+            //    u => u.Role);
             // =========================================================
             // 16. Return Auth Response
             // =========================================================
@@ -437,8 +438,8 @@
                     .Fail("Email is required.");
             }
 
-            bool emailTaken = await _userRepo.EmailExistsAsync(
-                request.Email,
+            bool emailTaken = await _userRepo.ExistsAsync(
+                u => u.Email == request.Email,
                 cancellationToken);
 
             if (emailTaken)
@@ -571,7 +572,7 @@
             CancellationToken cancellationToken = default)
         {
             // ── 1. Find user by email ────────────────────────────────────────────
-            ApplicationUser? user = await _userRepo.GetUserByEmailAsync(request.Email, cancellationToken);
+            ApplicationUser? user = await _userRepo.GetByExpretionAsync(u => u.Email == request.Email, cancellationToken,u => u.Role);
 
             if (user is null)
             {
@@ -671,7 +672,8 @@
             string userId,
             CancellationToken cancellationToken = default)
         {
-            ApplicationUser? user = await _userRepo.GetUserWithRoleAsync(userId, cancellationToken);
+            // Get User Dat whith Role
+            ApplicationUser? user = await _userRepo.GetByExpretionAsync(u => u.Id == userId, cancellationToken, u => u.Role);
 
             if (user is null)
                 return AuthResult<CurrentUserResponse>.Fail("User not found.");
@@ -720,7 +722,8 @@
 
             await _refreshTokenRepo.AddAsync(refreshToken);
             await _UnitOfWork.SaveChangesAsync();
-            ApplicationUser? userRole = await _userRepo.GetUserByEmailAsync(user.Email, cancellationToken);
+            ApplicationUser? userRole = await _userRepo.GetByExpretionAsync(u => u.Email == user.Email, cancellationToken, u => u.Role);
+
             return new AuthResponse
             {
                 AccessToken = accessToken,

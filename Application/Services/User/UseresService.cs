@@ -32,9 +32,9 @@
             _fileService = fileService; ;
             _unitOfWork = unitOfWork;
         }
-        public async Task<List<UserDto>> GetUserAll()
+        public async Task<PagedResult<UserDto>> GetUserAll(PaginationQuery page)
         {
-            return await _userRepository.GetUserAll();
+            return await _userRepository.GetUserAll(page);
         }
         public async Task<UserDto> GetUserDetail(string userId)
         {
@@ -42,7 +42,7 @@
         }
         public async Task StateUser(string USerId, bool Active)
         {
-            var user = await _userRepository.GetUserByIdAsync(USerId);
+            var user = await _userRepository.GetByExpretionAsync(u => u.Id == USerId.Trim(),default, r => r.Role);
             if (user == null)
                 throw new NotFoundException("User Not Found");
             user.IsActive = Active;
@@ -52,7 +52,7 @@
         public async Task Delete(string USerId, CancellationToken cancellationToken = default)
         {
             // فحص اذا كان العميل مرتبط بأي طلب ام لا
-            var user = await _userRepository.GetUserByIdAsync(USerId);
+            var user = await _userRepository.GetByExpretionAsync(u => u.Id == USerId.Trim(), cancellationToken, r => r.Role);
 
             if (user == null)
                 throw new NotFoundException("User Is Not Found");

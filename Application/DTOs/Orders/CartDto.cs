@@ -11,6 +11,7 @@
         public decimal Discount { get; set; } = 0;
 
         public string? Notes { get; set; }
+        [Required]
         public int PaymentMethod { get; set; }
 
         public decimal TotalAmount { get; set; }

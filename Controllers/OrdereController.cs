@@ -14,11 +14,6 @@
         {
             return Ok(await _ordereService.GetProductFree(productId, giftQuantity));
         }
-        [HttpPost]
-        public async Task<IActionResult> CheckProduct(ShoppingCartDto dto)
-        {
-            return Ok(await _ordereService.CheckProduct(dto));
-        }
 
         [HttpPost("CartOrder")]
         public async Task<IActionResult> CartOrder(List<ShoppingCartDto> dto)

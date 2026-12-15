@@ -23,12 +23,13 @@
         {
             return await _ordereDetailsRepository.SalesByCate();
         }
-        public async Task<List<ProductDto>> GetLowProduct()
+        // Get Low Product
+        public async Task<List<ProductDto>> GetLowProduct(CancellationToken cancellation = default)
         {
-            return await _ProductsRepository.GetLowProduct();
+            return await _ProductsRepository.GetLowProduct(cancellation);
         }
-
-        public async Task<OverViewDto> KPIs()
+        // KPi
+        public async Task<OverViewDto> KPIs(CancellationToken cancellation = default)
         {
             OverViewDto overViewDto = new OverViewDto();
             // Total Sales
@@ -37,9 +38,9 @@
                 x => x.OrderStatusId != 1 && x.OrderStatusId != 5
             );
 
-            overViewDto.TotalCustomer = await _UserRepository.CountAsync();
+            overViewDto.TotalCustomer = await _UserRepository.CountAsync(cancellation);
 
-            overViewDto.TotalOrder = await _OrdereRepository.CountAsync();
+            overViewDto.TotalOrder = await _OrdereRepository.CountAsync(cancellation);
 
             overViewDto.TotalCOGS = await _ProductsRepository.SumAsync(
                     x => x.PurchasePrice
@@ -50,15 +51,16 @@
                 );
             return overViewDto;
         }
-        public async Task<List<OrderDto>> Recentorders()
-        {
-            return await _OrdereRepository.RecentOrders();
-        }
+        // جلب الطلبات الجديدة
+        public Task<PagedResult<OrderDto>> Recentorders(PaginationQuery page)
+            => _OrdereRepository.RecentOrders(page);
+        // جلب اعلى المنتجات تقيما
         public async Task<List<TopRatedProductDto>> GetTopRatedProductsAsync(
             decimal minAverageRating,
-            int top)
+            int top,
+            CancellationToken cancellation = default)
         {
-            return await _ProductsRepository.GetTopRatedAsync(minAverageRating,top);
+            return await _ProductsRepository.GetTopRatedAsync(minAverageRating,top, cancellation);
         }
 
         // ---------------

@@ -15,5 +15,12 @@
                     Name = s.Name,
                 }).ToListAsync();
         }
+        public async Task<string> GetOrderStatus(int id)
+        {
+            return await _context.ordersatus
+                .Where(o => o.Id == id)
+                .Select(o => o.Name)
+                .FirstOrDefaultAsync();
+        }
     }
 }

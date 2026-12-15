@@ -12,12 +12,10 @@
         }
         [AllowAnonymous]
         [HttpGet("Active")]
-        public async Task<IActionResult> GetAllforuser(
-            [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
+        public async Task<IActionResult> GetAllforuser(CancellationToken cancellationToken = default)
         {
-            var categories = await _categoryService.GetAllForUserAsync(pageNumber, pageSize, cancellationToken);
+            var categories = await _categoryService.GetAllForUserAsync(cancellationToken);
 
             return Ok(categories);
         }
@@ -25,22 +23,21 @@
         // Admin Only
         [HttpGet]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> GetAll(
-            [FromQuery] int pageNumber = 1,
-            [FromQuery] int pageSize = 10,
-            CancellationToken cancellationToken = default)
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken = default)
         {
-            var categories = await _categoryService.GetAllAsync(pageNumber, pageSize, cancellationToken);
+            var categories = await _categoryService.GetAllAsync(cancellationToken);
 
             return Ok(categories);
         }
 
-        // GET: api/Categories/5
-        [HttpGet("{id:int}")]
+        // GET: api/Categories/[slug]
+        [HttpGet("Details")]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> Get(string slug, CancellationToken cancellationToken = default)
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
+        public async Task<IActionResult> Get(string slug)
         {
-            var category = await _categoryService.GetAsync(slug, cancellationToken);
+            var category = await _categoryService.GetAsync(slug);
 
             return Ok(category);
         }
@@ -49,9 +46,9 @@
         // Admin Only
         [HttpPost]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> Add(CategoryDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Add(CategoryDto dto)
         {
-            await _categoryService.AddAsync(dto, cancellationToken);
+            await _categoryService.AddAsync(dto);
 
             return Ok(new
             {
@@ -63,9 +60,9 @@
         // Admin Only
         [HttpPut("{id:int}")]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> Update(int id, CategoryDto dto, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> Update(int id, CategoryDto dto)
         {
-            await _categoryService.UpdateAsync(id, dto, cancellationToken);
+            await _categoryService.UpdateAsync(id, dto);
 
             return Ok(new
             {

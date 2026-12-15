@@ -23,7 +23,7 @@
 
         public async Task<string> GenerateAccessToken(ApplicationUser user)
         {
-            ApplicationUser? userRole = await _userRepo.GetUserByEmailAsync(user.Email,default);
+            ApplicationUser? userRole = await _userRepo.GetByExpretionAsync(u => u.Email == user.Email,default,r => r.Role);
 
             // Claims embedded inside the JWT payload
             Claim[] claims =

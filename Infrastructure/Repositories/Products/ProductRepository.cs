@@ -10,10 +10,11 @@
         }
 
         // Get Products With All Details
-        public async Task<List<ProductDto>> GetProductsAllAsync()
+        public async Task<PagedResult<ProductDto>> GetProductsAllAsync(PaginationQuery page)
         {
             return await _context.Products
                 .AsNoTracking()
+                .OrderByDescending(p => p.CreatedAt).ThenBy(p => p.Id)
                 .Select(p => new ProductDto
                 {
                     Id = p.Id,
@@ -41,13 +42,14 @@
                     SubcategoryName = p.SubCategory.Name,
                     DiscountName = p.discount.Name
                 })
-                .ToListAsync();
+                .ToPagedResultAsync(page);
         }
-        public async Task<List<ProductDto>> GetActiveProductsAllAsync()
+        public async Task<PagedResult<ProductDto>> GetActiveProductsAllAsync(PaginationQuery page)
         {
             return await _context.Products
                 .Where(p => p.IsActive == true)
                 .AsNoTracking()
+                .OrderByDescending(p => p.CreatedAt).ThenBy(p => p.Id)
                 .Select(p => new ProductDto
                 {
                     Id = p.Id,
@@ -73,9 +75,9 @@
                     SubcategoryName = p.SubCategory.Name,
                     DiscountName = p.discount.Name
                 })
-                .ToListAsync();
+                .ToPagedResultAsync(page);
         }
-        public async Task<ProductDto?> GetProdcutById(string slug)
+        public async Task<ProductDto?> GetProdcutBySlug(string slug,CancellationToken cancellationToken)
         {
             return await _context.Products
             .Where(p => p.Slug == slug)
@@ -108,9 +110,9 @@
                 DiscountName = p.discount.Name,
                 DiscountId = p.DiscountId
             })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
         }
-        public async Task<ProductDto?> GetProdcutById(int Id)
+        public async Task<ProductDto?> GetProdcutById(int Id, CancellationToken cancellationToken)
         {
             return await _context.Products
             .Where(p => p.Id == Id)
@@ -143,9 +145,9 @@
                 DiscountName = p.discount.Name,
                 DiscountId = p.DiscountId
             })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
         }
-        public async Task<ProductDto?> GetProdcutforUserById(string slug)
+        public async Task<ProductDto?> GetProdcutforUserById(string slug, CancellationToken cancellationToken)
         {
             return await _context.Products
             .Where(p => p.Slug == slug && p.IsActive == true)
@@ -176,19 +178,22 @@
                 DiscountName = p.discount.Name,
                 DiscountId = p.DiscountId
             })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
         }
-        public async Task<Models.Product.Product?> ProductwithImagesandVideos(int Id)
+        public async Task<Models.Product.Product?> ProductwithImagesandVideos(int Id, CancellationToken cancellationToken)
         {
             var product = await _context.Products
                 .Include(p => p.Images)
                 .Include(p => p.Vedios)
                 .AsSplitQuery()
-                .FirstOrDefaultAsync(p => p.Id == Id);
+                .FirstOrDefaultAsync(p => p.Id == Id,cancellationToken);
             return product;
         }
 
-        public async Task<List<TopRatedProductDto>> GetTopRatedAsync(decimal minAverageRating, int top)
+        public async Task<List<TopRatedProductDto>> GetTopRatedAsync(
+            decimal minAverageRating, 
+            int top, 
+            CancellationToken cancellationToken)
         {
             var minRating = (double)minAverageRating;
 
@@ -218,11 +223,11 @@
                     AverageRating = (decimal)x.AverageRating,
                     ReviewsCount = x.ReviewsCount
                 })
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
         }
-        public async Task<List<ProductDto>> GetLowProduct()
+        public async Task<List<ProductDto>> GetLowProduct(CancellationToken cancellationToken)
         {
-            return _context.Products.Where(x => x.StockQuantity <= 10).Select(p => new ProductDto
+            return await _context.Products.Where(x => x.StockQuantity <= 10).Select(p => new ProductDto
             {
                 Id = p.Id,
                 ProductName = p.Name,
@@ -230,7 +235,7 @@
                 MainImage = p.Images.Where(s => s.IsMain).Select(m => m.ImageUrl).FirstOrDefault(),
                 StockQuantity = p.StockQuantity,
                 IsActive = p.IsActive
-            }).ToList();
+            }).ToListAsync(cancellationToken);
         }
     }
 }

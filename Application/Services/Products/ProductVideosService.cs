@@ -11,17 +11,9 @@
             _ProductVedioRepository = ProductVedioRepository;
             _UnitOfWork = unitOfWork;
         }
-        public async Task<List<ProductVideoDto>> GetVedios(
-            int productId,
-            CancellationToken cancellationToken = default)
+        public async Task<List<ProductVideoDto>> GetVedios(int productId,CancellationToken cancellation)
         {
-            var productvedios = await Pagination.ReadAllPagesAsync(
-                (page, size, ct) => _ProductVedioRepository.FindAsync(
-                    page,
-                    size,
-                    pi => pi.ProductId == productId,
-                    ct),
-                cancellationToken);
+            var productvedios = await _ProductVedioRepository.FindAsync(pi => pi.ProductId == productId, cancellation);
             List<ProductVideoDto> data = new List<ProductVideoDto>();
             foreach (var productvedio in productvedios)
             {
@@ -35,15 +27,15 @@
             }
             return data;
         }
-        public async Task<bool> Update(int Id, ProductVideoDto dto, CancellationToken cancellationToken = default)
+        public async Task<bool> Update(int Id, ProductVideoDto dto)
         {
-            var Exist = await _ProductVedioRepository.ExistsAsync(pi => pi.Id == Id, cancellationToken);
+            var Exist = await _ProductVedioRepository.ExistsAsync(pi => pi.Id == Id);
             if (Exist)
             {
-                var productvedio = await _ProductVedioRepository.GetByIdAsync(Id, cancellationToken);
+                var productvedio = await _ProductVedioRepository.GetByIdAsync(Id);
                 productvedio.VideoUrl = dto.VideoUrl;
                 productvedio.IsMain = dto.Ismain;
-                await _UnitOfWork.SaveChangesAsync(cancellationToken);
+                await _UnitOfWork.SaveChangesAsync();
                 return true;
             }
             else

@@ -3,9 +3,6 @@ namespace CommerceShop.Infrastructure.Repositories
 {
     public class GenaricRepository<T> : IGenaricRepository<T> where T : class
     {
-        private const int DefaultPageSize = 10;
-        private const int MaxPageSize = 500;
-
         protected readonly AppDbContext _context;
         private readonly DbSet<T> _dbSet;
 
@@ -14,7 +11,23 @@ namespace CommerceShop.Infrastructure.Repositories
             _context = context;
             _dbSet = _context.Set<T>();
         }
+        public async Task<List<T>> GetAllAsync(
+            CancellationToken cancellation = default,
+            params Expression<Func<T, object>>[] includes)
+            => await ApplyIncludes(includes).ToListAsync(cancellation);
 
+        public async Task<List<T>> FindAsync(
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellation = default,
+            params Expression<Func<T, object>>[] includes)
+            => await ApplyIncludes(includes).Where(predicate).ToListAsync(cancellation);
+
+        // ترتيب ثابت بالـ Primary Key عشان الصفحات متتلخبطش
+        private IQueryable<T> OrderByKey(IQueryable<T> query)
+        {
+            var key = _context.Model.FindEntityType(typeof(T))!.FindPrimaryKey()!.Properties[0].Name;
+            return query.OrderBy(e => EF.Property<object>(e, key));
+        }
         /// <summary>
         /// استرجاع جميع السجلات مع التقسيم إلى صفحات، مرتبة بالمفتاح الأساسي.
         /// </summary>
@@ -30,8 +43,8 @@ namespace CommerceShop.Infrastructure.Repositories
         {
             var countQuery = _dbSet.AsNoTracking();
             var dataQuery = OrderByPrimaryKey(ApplyIncludes(includes).AsNoTracking());
-
-            return await BuildPagedResultAsync(countQuery, dataQuery, pageNumber, pageSize, cancellationToken);
+            // في GetAllAsync المرقمة
+            return await OrderByKey(ApplyIncludes(includes).AsNoTracking()).ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
         }
 
         /// <summary>
@@ -47,15 +60,15 @@ namespace CommerceShop.Infrastructure.Repositories
             var countQuery = _dbSet.AsNoTracking().Where(predicate);
             var dataQuery = OrderByPrimaryKey(
                 ApplyIncludes(includes).AsNoTracking().Where(predicate));
-
-            return await BuildPagedResultAsync(countQuery, dataQuery, pageNumber, pageSize, cancellationToken);
+            // في FindAsync المرقمة
+            return await OrderByKey(ApplyIncludes(includes).AsNoTracking().Where(predicate)).ToPagedResultAsync(pageNumber, pageSize, cancellationToken);
         }
 
         public async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
             => await _dbSet.FindAsync(new object[] { id }, cancellationToken);
 
-        public async Task<T?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
-            => await _dbSet.FindAsync(new object[] { id }, cancellationToken);
+        public async Task<T?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default)
+            => await _dbSet.FindAsync(new object[] { slug }, cancellationToken);
 
         public async Task<T?> GetByExpretionAsync(
             Expression<Func<T, bool>> predicate,
@@ -101,7 +114,10 @@ namespace CommerceShop.Infrastructure.Repositories
             Expression<Func<T, bool>> predicate,
             CancellationToken cancellationToken = default)
             => await _dbSet.Where(predicate).SumAsync(selector, cancellationToken);
-
+        public async Task<decimal> SumAsync(
+            Expression<Func<T, decimal>> selector,
+            CancellationToken cancellationToken = default)
+            => await _dbSet.SumAsync(selector, cancellationToken);
         public async Task<decimal> MinAsync(
             Expression<Func<T, decimal>> selector,
             Expression<Func<T, bool>> predicate,
@@ -124,7 +140,9 @@ namespace CommerceShop.Infrastructure.Repositories
             Expression<Func<T, bool>> predicate,
             CancellationToken cancellationToken = default)
             => await _dbSet.CountAsync(predicate, cancellationToken);
-
+        public async Task<int> CountAsync(
+            CancellationToken cancellationToken = default)
+            => await _dbSet.CountAsync(cancellationToken);
         // تحويل القيم إلى decimal? عشان النتيجة الفاضية ترجع null بدل exception
         private IQueryable<decimal?> NullableValues(
             Expression<Func<T, decimal>> selector,
@@ -158,36 +176,6 @@ namespace CommerceShop.Infrastructure.Repositories
             }
 
             return ordered ?? query;
-        }
-
-        private static async Task<PagedResult<T>> BuildPagedResultAsync(
-            IQueryable<T> countQuery,
-            IQueryable<T> dataQuery,
-            int pageNumber,
-            int pageSize,
-            CancellationToken cancellationToken)
-        {
-            pageNumber = Math.Max(pageNumber, 1);
-            pageSize = pageSize < 1 ? DefaultPageSize : Math.Min(pageSize, MaxPageSize);
-
-            var totalCount = await countQuery.CountAsync(cancellationToken);
-
-            // منع الـ overflow لو رقم الصفحة كبير جدا
-            var skip = (int)Math.Min((long)(pageNumber - 1) * pageSize, int.MaxValue);
-
-            var items = await dataQuery
-                .Skip(skip)
-                .Take(pageSize)
-                .ToListAsync(cancellationToken);
-
-            return new PagedResult<T>
-            {
-                Items = items,
-                PageNumber = pageNumber,
-                PageSize = pageSize,
-                TotalCount = totalCount,
-                TotalPages = (int)Math.Ceiling(totalCount / (double)pageSize)
-            };
         }
     }
 }

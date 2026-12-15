@@ -14,27 +14,29 @@
         // Get All Product for admin page
         [HttpGet]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> GetAllAsync()
-        {
-            return Ok(await _productService.GetProductAll());
-        }
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
+        public async Task<IActionResult> GetAllAsync([FromQuery] PaginationQuery page)
+            => Ok(await _productService.GetProductAll(page));
+
         [HttpGet("GetActive")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetActiveAllAsync()
-        {
-            return Ok(await _productService.GetActiveProductAll());
-        }
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
+        public async Task<IActionResult> GetActiveAllAsync([FromQuery] PaginationQuery page)
+            => Ok(await _productService.GetActiveProductAll(page));
+
         [HttpGet("{slug}")]
         [Authorize(Roles = "Administrator")]
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
         public async Task<IActionResult> GetProdcutByIdAsync(string slug)
         {
-            return Ok(await _productService.GetProdcutById(slug));
+            return Ok(await _productService.GetProdcutforUserBySlug(slug));
         }
         [HttpGet("Active")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetProdcutforUserByIdAsync(string slug)
+        [OutputCache(PolicyName = "ProductsExportPolicy")]
+        public async Task<IActionResult> GetProdcutforUserBySlugAsync(string slug)
         {
-            return Ok(await _productService.GetProdcutforUserById(slug));
+            return Ok(await _productService.GetProdcutforUserBySlug(slug));
         }
         // add new product whith files
         [HttpPost]

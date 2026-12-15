@@ -3,6 +3,17 @@ namespace CommerceShop.Models.Interfaces
 {
     public interface IGenaricRepository<T> where T : class
     {
+        // كل البيانات من غير ترقيم (للـ dropdowns والعمليات الداخلية)
+        Task<List<T>> GetAllAsync(
+            CancellationToken cancellation,
+            params Expression<Func<T, object>>[] includes);
+
+        // كل السجلات المطابقة (مهم للحذف عشان ميتمسحش أول 10 بس)
+        Task<List<T>> FindAsync(
+            Expression<Func<T, bool>> predicate,
+            CancellationToken cancellation,
+            params Expression<Func<T, object>>[] includes);
+
         Task<PagedResult<T>> GetAllAsync(
             int pageNumber,
             int pageSize,
@@ -18,7 +29,7 @@ namespace CommerceShop.Models.Interfaces
             params Expression<Func<T, object>>[] includes);
 
         Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
-        Task<T?> GetByIdAsync(string id, CancellationToken cancellationToken = default);
+        Task<T?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default);
 
         Task<T?> GetByExpretionAsync(
             Expression<Func<T, bool>> predicate,
@@ -42,6 +53,9 @@ namespace CommerceShop.Models.Interfaces
             Expression<Func<T, decimal>> selector,
             Expression<Func<T, bool>> predicate,
             CancellationToken cancellationToken = default);
+        Task<decimal> SumAsync(
+            Expression<Func<T, decimal>> selector,
+            CancellationToken cancellationToken = default);
         Task<decimal> AverageAsync(
             Expression<Func<T, decimal>> selector,
             Expression<Func<T, bool>> predicate,
@@ -56,6 +70,8 @@ namespace CommerceShop.Models.Interfaces
             CancellationToken cancellationToken = default);
         Task<int> CountAsync(
             Expression<Func<T, bool>> predicate,
+            CancellationToken cancellationToken = default);
+        Task<int> CountAsync(
             CancellationToken cancellationToken = default);
     }
 }

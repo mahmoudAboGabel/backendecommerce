@@ -4,8 +4,9 @@
     {
         Task<Models.Product.ProductReview?> GetByIdWithDetailsAsync(int id);
 
-        Task<IEnumerable<Models.Product.ProductReview>> GetProductReviewsAsync(int productId);
-
-        Task<IEnumerable<Models.Product.ProductReview>> GetAllReviewsAsync();
+        Task<PagedResult<Models.Product.ProductReview>> GetProductReviewsAsync(
+            int productId,
+            PaginationQuery page);
+        Task<PagedResult<Models.Product.ProductReview>> GetAllReviewsAsync(PaginationQuery page);
     }
 }

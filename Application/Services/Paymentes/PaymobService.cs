@@ -62,7 +62,7 @@
         //إرسال المستخدم إلى Paymob
         public async Task<string> Pay(int orderId, int paymentMethodId, string userId)
         {
-            var order = await _OrderReposatory.GetByIdAsync(orderId)
+            var order = await _OrderReposatory.GetByExpretionAsync(x => x.Id == orderId , default , x => x.PaymentMethod)
                 ?? throw new NotFoundException("Order not found");
             if (order.ApplicationUserID != userId) throw new UnauthorizedAccessException();
             // التأكد من ام الطلب ليس معلق
@@ -72,7 +72,7 @@
             // دفع كاش
             var method = await _paymentMethodRepository.GetByIdAsync(paymentMethodId);
             if (method.Name == "COD")      // بدل الرقم 5
-                return $"{_config["Frontend:BaseUrl"]}/order/confirmation?orderId={orderId}";
+                return $"{_config["Frontend:BaseUrl"]}/order/confirmation?orderId={order.OrderNumber}";
 
             try
             {
@@ -135,7 +135,8 @@
         // هذا الأسلوب يقوم بإنشاء مفتاح دفع (payment key) في Paymob باستخدام رمز المصادقة ومعرف الطلب الذي تم إنشاؤه في CreateOrderAsync. يتم إرسال تفاصيل الدفع مثل المبلغ والعملة وغيرها إلى Paymob، ويتم استلام مفتاح الدفع الذي سيتم استخدامه لإجراء عملية الدفع.
         public async Task<string> CreatePaymentKeyAsync(string token, int orderId, Order order, int integrationId)
         {
-            ApplicationUser? user = await _userRepository.GetByIdAsync(order.ApplicationUserID);
+            ApplicationUser? user = await _userRepository.
+                GetByExpretionAsync(u => u.Id == order.ApplicationUserID,default,x => x.Citie);
 
             if (user == null)
                 throw new NotFoundException("User not found");
@@ -159,10 +160,10 @@
                         street = user.Area,
                         building = "NA",
                         phone_number = user.PhoneNumber,
-                        shipping_method = "NA",
+                        shipping_method = order.PaymentMethod.Name ?? "NA",
                         postal_code = "NA",
-                        city = user.Address,
-                        country = "EG",
+                        city = user.Citie.Name ?? "NA",
+                        country = user.Address,
                         state = "NA"
                     },
                     currency = "EGP",

@@ -7,22 +7,15 @@
         {
             _context = context;
         }
-        public async Task<string> GetOrderStatus(int id)
-        {
-            return await _context.ordersatus
-                .Where(o => o.Id == id)
-                .Select(o => o.Name)
-                .FirstOrDefaultAsync();
-        }
-        public async Task<Order?> GetOrderDetailsByIDAsync(int id)
-        {
-            return await _context.Orders.Include(o => o.OrderItems)
-                .FirstOrDefaultAsync(o => o.Id == id);
-        }
         // using in dachboard to show order table
-        public async Task<List<OrderDto>> GetOrderOverview()
+        public async Task<PagedResult<OrderDto>> GetOrderOverview(PaginationQuery page)
         {
+            // OrderByDescending: يرتب الطلبات حسب OrderDate من الأحدث إلى الأقدم.
+            // ThenByDescending: لو فيه طلبين ليهم نفس تاريخ الطلب، يرتبهم حسب Id من الأكبر إلى الأصغر.
             return await _context.Orders
+                .OrderByDescending(o => o.OrderDate)
+                .ThenByDescending(o => o.Id)
+                .AsNoTracking()
                 .Select(o => new OrderDto
                 {
                     Id = o.Id,
@@ -37,10 +30,10 @@
                     DiscountAmount = o.DiscountAmount,
                     Notes = o.Notes,
                     SubTotal = o.SubTotal
-                }).ToListAsync();
+                }).ToPagedResultAsync(page);
         }
 
-        public async Task<OrderDetailsDto?> GetOrderDetailsAsync(string orderNumber)
+        public async Task<OrderDetailsDto?> GetOrderDetailsAsync(string orderNumber,CancellationToken cancellation = default)
         {
             var order = await _context.Orders
                 .AsNoTracking()
@@ -91,7 +84,7 @@
 
                     // Order Status History
                     orderstatusHistorydto = o.OrderStatusHistory
-                        .OrderBy(history => history.ChangedAt)
+                        .OrderByDescending(history => history.ChangedAt)
                         .Select(history => new OrderStatusHistoryDto
                         {
                             OrderStatus = history.OrderStatus.Name,
@@ -102,16 +95,16 @@
                         })
                         .ToList()
                 })
-                .FirstOrDefaultAsync();
+                .FirstOrDefaultAsync(cancellation);
 
             return order;
         }
-        public async Task<List<OrderDto>> RecentOrders()
+        public async Task<PagedResult<OrderDto>> RecentOrders(PaginationQuery page)
         {
             return await _context.Orders
+                .OrderByDescending(o => o.OrderDate)
+                .ThenByDescending(x => x.Id)
                 .AsNoTracking()
-                .OrderByDescending(x => x.OrderDate)
-                //.Take(10)
                 .Select(x => new OrderDto
                 {
                     OrderNumber = $"ORD-{x.Id}",
@@ -123,7 +116,7 @@
                     TotalAmount = x.TotalAmount,
                     ShippingCost = x.ShippingCost
                 })
-                .ToListAsync();
+                .ToPagedResultAsync(page);
         }
         // الدالة دي للرسم البيانني
         public async Task<List<OrderAmountDto>> GetOrderAmountsAsync(

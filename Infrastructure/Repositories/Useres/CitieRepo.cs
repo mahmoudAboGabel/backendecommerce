@@ -8,7 +8,7 @@
         {
             _context = context;
         }
-        public async Task<IEnumerable<CitieDto>> GetAllCitiesAsync()
+        public async Task<IEnumerable<CitieDto>> GetAllCitiesAsync(CancellationToken cancellation = default)
         {
             return await _context.Cities
                 .AsNoTracking()
@@ -19,7 +19,7 @@
                     ShippingPrice = c.ShippingPrice,
                     Notes = c.Notes
                 })
-                .ToListAsync();
+                .ToListAsync(cancellation);
         }
     }
 }

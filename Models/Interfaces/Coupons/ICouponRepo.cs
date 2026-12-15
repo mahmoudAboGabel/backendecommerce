@@ -4,6 +4,6 @@ namespace CommerceShop.Models.Interfaces.Coupons
 {
     public interface ICouponRepo : IGenaricRepository<Coupon>
     {
-        Task<List<CouponDto>> GetCouponsaAllAsync();
+        Task<PagedResult<CouponDto>> GetCouponsaAllAsync(PaginationQuery page);
     }
 }

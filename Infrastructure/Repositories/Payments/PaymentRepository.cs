@@ -14,10 +14,13 @@
                 .Where(p => p.OrderId == orderId && p.Status)
                 .SumAsync(p => p.Amount);
         }
-        public async Task<List<PaymentListDto>> GetPaymentAllASync()
+        public async Task<PagedResult<PaymentListDto>> GetPaymentAllASync(PaginationQuery page)
         {
-            return await _context.Payments.
-                Select(p => new PaymentListDto
+            return await _context.Payments
+                .OrderByDescending(p => p.PaymentDate)
+                .ThenByDescending(p => p.Id)
+                .AsNoTracking()
+                .Select(p => new PaymentListDto
                 {
                     TransactionNumber = p.PaymobTransactionId,
                     OrderNumber = $"ORD-{p.Order.Id}",
@@ -26,7 +29,7 @@
                     AmountPaid = p.Amount,
                     PaymentStatus = p.Status == true ? "Successfuly" : "failed",
                     PaymentDate = p.PaymentDate
-                }).ToListAsync();
+                }).ToPagedResultAsync(page);
         }
     }
 }

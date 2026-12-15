@@ -2,7 +2,7 @@
 {
     public interface IOrderDachboardService
     {
-        Task<List<OrderDto>> GetOrderOverview();
+        Task<PagedResult<OrderDto>> GetOrderOverview(PaginationQuery page);
         Task<List<OrderStatsDto>> GetOrderStutsAsync();
         Task UpdateStatusAsync(int Id, int orderstatusId);
         Task<OrderDetailsDto> GetOrderDetailsAsync(string OrderNumber);

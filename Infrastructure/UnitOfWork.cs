@@ -8,6 +8,21 @@ namespace CommerceShop.Infrastructure
         {
             _context = context;
         }
+        // الدالة بتضمن مبدأ الـ Atomicity: يا كل العمليات تنجح، يا كلها تتلغى.
+        public async Task ExecuteInTransactionAsync(Func<Task> action)
+        {
+            // لو فيه transaction مفتوحة (مثلاً من حذف Category) نشتغل جواها
+            if (_context.Database.CurrentTransaction != null)
+            {
+                await action();
+                return;
+            }
+
+            // لو حصل Exception قبل الـ Commit بيتعمل Rollback تلقائي
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            await action();
+            await transaction.CommitAsync();
+        }
         public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
             => await _context.Database.BeginTransactionAsync(cancellationToken);
         public async Task CommitTransactionAsync(CancellationToken cancellationToken = default)

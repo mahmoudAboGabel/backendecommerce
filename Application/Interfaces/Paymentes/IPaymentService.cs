@@ -15,6 +15,6 @@
         Task RefundAsync(int paymentId);
         Task HandlePaymobResultAsync(int paymentId, bool success, long amountCents, string paymobTransactionId, string paymobOrderId);
 
-        Task<List<PaymentListDto>> GetPaymentAllASync();
+        Task<PagedResult<PaymentListDto>> GetPaymentAllASync(PaginationQuery page);
     }
 }

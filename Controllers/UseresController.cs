@@ -14,10 +14,8 @@
         }
         // https://localhost:7227/api/Useres/GetUserAll
         [HttpGet("GetUserAll")]
-        public async Task<IActionResult> GetUserAll()
-        {
-            return Ok(await _userService.GetUserAll());
-        }
+        public async Task<IActionResult> GetUserAll([FromQuery] PaginationQuery page)
+            => Ok(await _userService.GetUserAll(page));
 
         [HttpGet("GetUserDetail")]
         public async Task<IActionResult> GetUserDetailAsync([FromQuery] string UserId)
